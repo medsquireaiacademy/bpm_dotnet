@@ -3,14 +3,12 @@ using beeproperties.admin.webapi.Handler.Query;
 using beeproperties.admin.webapi.repository.Commands;
 using beeproperties.admin.webapi.repository.Commands.Interface;
 using beeproperties.admin.webapi.repository.Context;
-using beeproperties.admin.webapi.repository.Data;
 using beeproperties.admin.webapi.repository.Query;
 using beeproperties.admin.webapi.repository.Query.Interface;
 using beeproperties.admin.webapi.services.Commands;
 using beeproperties.admin.webapi.services.Commands.Interface;
 using beeproperties.admin.webapi.services.Query;
 using beeproperties.admin.webapi.services.Query.Interface;
-using Microsoft.EntityFrameworkCore;
 
 namespace beeproperties.admin.webapi.ServiceCollectionExtensions
 {
@@ -18,27 +16,9 @@ namespace beeproperties.admin.webapi.ServiceCollectionExtensions
     {
         public static IServiceCollection AddAppServices(this IServiceCollection services, IConfiguration? configuration = null)
         {
-            // Entity Framework Core DbContext
-            services.AddDbContext<BeePropertiesDbContext>((serviceProvider, options) =>
-            {
-                var config = configuration ?? serviceProvider.GetRequiredService<IConfiguration>();
-                var connectionString = config.GetConnectionString("DefaultConnection")
-                    ?? "Server=13.204.39.91;Database=YodaLIMS;User Id=sa;Password=dev1@dms;TrustServerCertificate=True;MultipleActiveResultSets=true;";
-                options.UseSqlServer(connectionString);
-            });
-
             services.AddScoped<IDatabaseSeeder, DatabaseSeeder>();
 
-            // Data Stores (In-memory singletons seeded from complete_application_data.json)
-            services.AddSingleton<ICommunityDataStore, CommunityDataStore>();
-            services.AddSingleton<IAgencyDataStore, AgencyDataStore>();
-            services.AddSingleton<IPropertyDataStore, PropertyDataStore>();
-            services.AddSingleton<IMaintenanceDataStore, MaintenanceDataStore>();
-            services.AddSingleton<ISecurityDataStore, SecurityDataStore>();
-            services.AddSingleton<ISettingsDataStore, SettingsDataStore>();
-            services.AddSingleton<IAuthDataStore, AuthDataStore>();
-
-            // Repositories
+            // Repositories (backed by BeePropertiesDbContext -> DefaultConnection)
             services.AddScoped<ICommunityCommandRepository, CommunityCommandRepository>()
                     .AddScoped<ICommunityQueryRepository, CommunityQueryRepository>();
             services.AddScoped<IAgencyCommandRepository, AgencyCommandRepository>()

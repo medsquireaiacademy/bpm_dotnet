@@ -1,4 +1,5 @@
-using beeproperties.admin.webapi.repository.Data;
+using Microsoft.EntityFrameworkCore;
+using beeproperties.admin.webapi.repository.Context;
 using beeproperties.admin.webapi.repository.Entities;
 using beeproperties.admin.webapi.repository.Query.Interface;
 
@@ -6,30 +7,63 @@ namespace beeproperties.admin.webapi.repository.Query
 {
     public class AgencyQueryRepository : IAgencyQueryRepository
     {
-        private readonly IAgencyDataStore _dataStore;
+        private readonly BeePropertiesDbContext _dbContext;
 
-        public AgencyQueryRepository(IAgencyDataStore dataStore)
+        public AgencyQueryRepository(BeePropertiesDbContext dbContext)
         {
-            _dataStore = dataStore;
+            _dbContext = dbContext;
         }
 
-        public Task<List<AgencyEntity>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<List<AgencyEntity>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            var results = _dataStore.GetAll().ToList();
-            return Task.FromResult(results);
+            var agencies = await _dbContext.Agencies
+                .AsNoTracking()
+                .Include(a => a.Personnel)
+                .Include(a => a.Services)
+                .Include(a => a.Documents)
+                .Include(a => a.PropertyAssignments)
+                .Include(a => a.ApprovalHistory)
+                .Where(a => !a.IsDeleted)
+                .OrderByDescending(a => a.Id)
+                .ToListAsync(cancellationToken);
+
+            return agencies.Select(a => a.ToEntity()).ToList();
         }
 
-        public Task<AgencyEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<AgencyEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
         {
-            var result = _dataStore.GetById(id);
-            return Task.FromResult(result);
+            if (string.IsNullOrWhiteSpace(id)) return null;
+
+            var query = _dbContext.Agencies
+                .AsNoTracking()
+                .Include(a => a.Personnel)
+                .Include(a => a.Services)
+                .Include(a => a.Documents)
+                .Include(a => a.PropertyAssignments)
+                .Include(a => a.ApprovalHistory)
+                .Where(a => !a.IsDeleted);
+
+            AgencyDbEntity? db = int.TryParse(id, out var numId)
+                ? await query.FirstOrDefaultAsync(a => a.Id == numId, cancellationToken)
+                : await query.FirstOrDefaultAsync(
+                    a => a.AgencyCode == id || a.RegistrationRefNumber == id || a.Guid.ToString() == id,
+                    cancellationToken);
+
+            return db?.ToEntity();
         }
 
-        public Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default)
         {
-            var exists = _dataStore.Exists(id);
-            return Task.FromResult(exists);
+            if (string.IsNullOrWhiteSpace(id)) return false;
+
+            if (int.TryParse(id, out var numId))
+            {
+                return await _dbContext.Agencies.AnyAsync(a => !a.IsDeleted && a.Id == numId, cancellationToken);
+            }
+
+            return await _dbContext.Agencies.AnyAsync(
+                a => !a.IsDeleted && (a.AgencyCode == id || a.RegistrationRefNumber == id || a.Guid.ToString() == id),
+                cancellationToken);
         }
     }
 }
-
