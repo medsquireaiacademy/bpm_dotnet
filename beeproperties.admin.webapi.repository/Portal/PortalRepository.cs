@@ -173,6 +173,8 @@ namespace beeproperties.admin.webapi.repository.Portal
         Task<bool> MarkNotificationReadAsync(string id, CancellationToken ct = default);
 
         Task<List<PortalResidentDto>> GetResidentsAsync(string? propertyId, CancellationToken ct = default);
+        Task<PortalResidentDto> SaveResidentAsync(PortalResidentDto resident, CancellationToken ct = default);
+        Task<bool> DeleteResidentAsync(string id, CancellationToken ct = default);
 
         Task<List<PortalVehicleEntity>> GetVehiclesAsync(string? propertyId, string? flatNumber, CancellationToken ct = default);
         Task<PortalVehicleEntity> SaveVehicleAsync(PortalVehicleEntity vehicle, CancellationToken ct = default);
@@ -309,6 +311,29 @@ namespace beeproperties.admin.webapi.repository.Portal
             var rows = await conn.QueryAsync<PortalResidentDto>(
                 new CommandDefinition("[Property].[usp_GetResidents]", new { PropertyIdOrKey = propertyId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
             return rows.ToList();
+        }
+
+        public async Task<PortalResidentDto> SaveResidentAsync(PortalResidentDto resident, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            return await conn.QuerySingleAsync<PortalResidentDto>(
+                new CommandDefinition("[Property].[usp_SaveResident]", new
+                {
+                    PropertyIdOrKey = resident.PropertyId,
+                    resident.FlatNumber,
+                    resident.ResidentType,
+                    resident.FullName,
+                    resident.Phone,
+                    resident.Email
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<bool> DeleteResidentAsync(string id, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var affected = await conn.ExecuteScalarAsync<int>(
+                new CommandDefinition("[Property].[usp_DeleteResident]", new { IdOrKey = id }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return affected > 0;
         }
 
         public async Task<List<PortalVehicleEntity>> GetVehiclesAsync(string? propertyId, string? flatNumber, CancellationToken ct = default)

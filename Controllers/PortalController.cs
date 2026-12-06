@@ -102,6 +102,22 @@ namespace beeproperties.admin.webapi.Controllers
             return Ok(new SuccessResponse<List<PortalResidentDto>>(data, "Residents retrieved."));
         }
 
+        [HttpPost("Property/residents")]
+        [HttpPost("Property/{id}/residents")]
+        public async Task<IActionResult> AddResident([FromRoute] string? id, [FromBody] PortalResidentDto body, CancellationToken ct = default)
+        {
+            if (!string.IsNullOrWhiteSpace(id)) body.PropertyId = id;
+            var data = await _portalRepository.SaveResidentAsync(body, ct);
+            return Ok(new SuccessResponse<PortalResidentDto>(data, "Resident added."));
+        }
+
+        [HttpDelete("Property/residents/{residentId}")]
+        public async Task<IActionResult> DeleteResident([FromRoute] string residentId, CancellationToken ct = default)
+        {
+            var ok = await _portalRepository.DeleteResidentAsync(residentId, ct);
+            return ok ? Ok(new SuccessResponse("Resident removed.")) : NotFound(new SuccessResponse("Resident not found.", 404) { Success = false });
+        }
+
         [HttpGet("Property/vehicles")]
         [HttpGet("Property/{id}/vehicles")]
         public async Task<IActionResult> GetVehicles([FromRoute] string? id, [FromQuery] string? flatNumber, CancellationToken ct = default)
