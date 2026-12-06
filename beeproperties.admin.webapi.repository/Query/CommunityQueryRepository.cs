@@ -1,35 +1,39 @@
-using beeproperties.admin.webapi.repository.Data;
+using System.Data;
+using beeproperties.admin.webapi.repository.Context;
 using beeproperties.admin.webapi.repository.Entities;
+using beeproperties.admin.webapi.repository.Helpers;
 using beeproperties.admin.webapi.repository.Query.Interface;
+using Dapper;
 
 namespace beeproperties.admin.webapi.repository.Query
 {
     public class CommunityQueryRepository : ICommunityQueryRepository
     {
-        private readonly ICommunityDataStore _dataStore;
+        private readonly ISqlConnectionFactory _connectionFactory;
 
-        public CommunityQueryRepository(ICommunityDataStore dataStore)
+        public CommunityQueryRepository(ISqlConnectionFactory connectionFactory)
         {
-            _dataStore = dataStore;
+            _connectionFactory = connectionFactory;
         }
 
-        public Task<List<CommunityEntity>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<List<CommunityEntity>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            var results = _dataStore.GetAll().ToList();
-            return Task.FromResult(results);
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            using var multi = await conn.QueryMultipleAsync(
+                new CommandDefinition("[Community].[usp_GetAllCommunities]", commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return await RepositorySqlHelper.ReadCommunitiesAsync(multi);
         }
 
-        public Task<CommunityEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<CommunityEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
         {
-            var result = _dataStore.GetById(id);
-            return Task.FromResult(result);
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            return await RepositorySqlHelper.LoadCommunityByIdAsync(conn, id, cancellationToken);
         }
 
-        public Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default)
         {
-            var exists = _dataStore.Exists(id);
-            return Task.FromResult(exists);
+            return await GetByIdAsync(id, cancellationToken) != null;
         }
     }
 }
-

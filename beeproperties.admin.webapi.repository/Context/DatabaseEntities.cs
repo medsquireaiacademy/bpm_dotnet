@@ -13,11 +13,21 @@ namespace beeproperties.admin.webapi.repository.Context
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
         public Guid Guid { get; set; } = Guid.NewGuid();
+        [MaxLength(50)] public string Code { get; set; } = string.Empty;
         [MaxLength(200)] public string Name { get; set; } = string.Empty;
-        [MaxLength(200)] public string Location { get; set; } = string.Empty;
+        [MaxLength(300)] public string Tagline { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        [MaxLength(300)] public string Address { get; set; } = string.Empty;
+        [MaxLength(100)] public string City { get; set; } = string.Empty;
+        [MaxLength(50)] public string State { get; set; } = string.Empty;
+        [MaxLength(20)] public string Zip { get; set; } = string.Empty;
+        [MaxLength(500)] public string AerialImage { get; set; } = string.Empty;
         public int TotalProperties { get; set; }
-        public int ActiveAgencies { get; set; }
-        [MaxLength(50)] public string Status { get; set; } = "Active";
+        public int TotalBlocks { get; set; }
+        public int TotalFloors { get; set; }
+        public int TotalFlats { get; set; }
+        [MaxLength(50)] public string Valuation { get; set; } = string.Empty;
+        public int EstablishedYear { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         [MaxLength(200)] public string CreatedBy { get; set; } = "System";
         public DateTime? UpdatedAt { get; set; }
@@ -35,12 +45,14 @@ namespace beeproperties.admin.webapi.repository.Context
         public int Id { get; set; }
         public Guid Guid { get; set; } = Guid.NewGuid();
         public int CommunityId { get; set; }
-        [MaxLength(100)] public string Name { get; set; } = string.Empty;
-        [MaxLength(500)] public string? Description { get; set; }
+        [MaxLength(200)] public string Name { get; set; } = string.Empty;
+        [MaxLength(100)] public string Category { get; set; } = string.Empty;
+        [MaxLength(1000)] public string? Description { get; set; }
         [MaxLength(100)] public string? Icon { get; set; }
-        [MaxLength(50)] public string Status { get; set; } = "Available";
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         [MaxLength(200)] public string CreatedBy { get; set; } = "System";
+        public DateTime? UpdatedAt { get; set; }
+        [MaxLength(200)] public string UpdatedBy { get; set; } = "System";
         public bool IsDeleted { get; set; } = false;
 
         [ForeignKey(nameof(CommunityId))]
@@ -228,22 +240,23 @@ namespace beeproperties.admin.webapi.repository.Context
         public int Id { get; set; }
         public Guid Guid { get; set; } = Guid.NewGuid();
         public int PropertyId { get; set; }
+        [MaxLength(300)] public string AssociationName { get; set; } = string.Empty;
+        [MaxLength(100)] public string? RegNumber { get; set; }
+        public DateTime? RegDate { get; set; }
         [MaxLength(50)] public string Status { get; set; } = "Active";
-        [MaxLength(200)] public string Name { get; set; } = string.Empty;
-        [MaxLength(100)] public string? RegistrationNumber { get; set; }
-        [MaxLength(50)] public string? RegistrationDate { get; set; }
-        [MaxLength(200)] public string? President { get; set; }
-        [MaxLength(200)] public string? Secretary { get; set; }
-        [MaxLength(200)] public string? Treasurer { get; set; }
+        [MaxLength(150)] public string? President { get; set; }
+        [MaxLength(150)] public string? Secretary { get; set; }
+        [MaxLength(150)] public string? Treasurer { get; set; }
         [MaxLength(50)] public string? ContactPhone { get; set; }
-        [MaxLength(150)] public string? ContactEmail { get; set; }
-        [MaxLength(100)] public string? OfficeHours { get; set; }
+        [MaxLength(250)] public string? ContactEmail { get; set; }
+        [MaxLength(200)] public string? OfficeHours { get; set; }
         [MaxLength(100)] public string? Username { get; set; }
         [MaxLength(500)] public string? PasswordHash { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         [MaxLength(200)] public string CreatedBy { get; set; } = "System";
         public DateTime? UpdatedAt { get; set; }
         [MaxLength(200)] public string UpdatedBy { get; set; } = "System";
+        public bool IsDeleted { get; set; } = false;
 
         [ForeignKey(nameof(PropertyId))]
         public virtual PropertyDbEntity? Property { get; set; }
@@ -257,16 +270,19 @@ namespace beeproperties.admin.webapi.repository.Context
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int Id { get; set; }
         public Guid Guid { get; set; } = Guid.NewGuid();
-        public int RwaId { get; set; }
-        [MaxLength(200)] public string Name { get; set; } = string.Empty;
-        [MaxLength(100)] public string Role { get; set; } = string.Empty;
-        [MaxLength(50)] public string Flat { get; set; } = string.Empty;
-        [MaxLength(50)] public string Phone { get; set; } = string.Empty;
-        [MaxLength(150)] public string? Email { get; set; }
+        public int RwaAssociationId { get; set; }
+        [MaxLength(150)] public string Name { get; set; } = string.Empty;
+        [MaxLength(150)] public string Role { get; set; } = string.Empty;
+        [MaxLength(50)] public string? FlatNumber { get; set; }
+        [MaxLength(50)] public string? Phone { get; set; }
+        [MaxLength(250)] public string? Email { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         [MaxLength(200)] public string CreatedBy { get; set; } = "System";
+        public DateTime? UpdatedAt { get; set; }
+        [MaxLength(200)] public string UpdatedBy { get; set; } = "System";
+        public bool IsDeleted { get; set; } = false;
 
-        [ForeignKey(nameof(RwaId))]
+        [ForeignKey(nameof(RwaAssociationId))]
         public virtual RwaAssociationDbEntity? RwaAssociation { get; set; }
     }
 
@@ -345,15 +361,18 @@ namespace beeproperties.admin.webapi.repository.Context
         public int Id { get; set; }
         public Guid Guid { get; set; } = Guid.NewGuid();
         public int AgencyId { get; set; }
-        [MaxLength(100)] public string Category { get; set; } = string.Empty;
-        [MaxLength(200)] public string? Specialization { get; set; }
-        public string? Description { get; set; }
-        [MaxLength(200)] public string? CoverageArea { get; set; }
-        public int ExperienceYears { get; set; }
+        [MaxLength(150)] public string Category { get; set; } = string.Empty;
+        [MaxLength(250)] public string? Specialization { get; set; }
+        [MaxLength(1000)] public string? Description { get; set; }
+        [MaxLength(250)] public string? CoverageArea { get; set; }
+        public int YearsOfExperience { get; set; }
         [MaxLength(500)] public string? Certifications { get; set; }
         [MaxLength(100)] public string? Availability { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         [MaxLength(200)] public string CreatedBy { get; set; } = "System";
+        public DateTime? UpdatedAt { get; set; }
+        [MaxLength(200)] public string UpdatedBy { get; set; } = "System";
+        public bool IsDeleted { get; set; } = false;
 
         [ForeignKey(nameof(AgencyId))]
         public virtual AgencyDbEntity? Agency { get; set; }
@@ -367,15 +386,18 @@ namespace beeproperties.admin.webapi.repository.Context
         public int Id { get; set; }
         public Guid Guid { get; set; } = Guid.NewGuid();
         public int AgencyId { get; set; }
-        [MaxLength(100)] public string DocumentType { get; set; } = string.Empty;
-        [MaxLength(250)] public string FileName { get; set; } = string.Empty;
-        [MaxLength(500)] public string FileUrl { get; set; } = string.Empty;
+        [MaxLength(150)] public string DocumentType { get; set; } = string.Empty;
+        [MaxLength(1000)] public string FileUrl { get; set; } = string.Empty;
+        [MaxLength(50)] public string FileType { get; set; } = string.Empty;
+        public long FileSizeBytes { get; set; }
         public DateTime UploadDate { get; set; } = DateTime.UtcNow;
         public DateTime? ExpiryDate { get; set; }
-        [MaxLength(50)] public string VerificationStatus { get; set; } = "Verified";
-        [MaxLength(500)] public string? Remarks { get; set; }
+        [MaxLength(50)] public string VerificationStatus { get; set; } = "Pending Verification";
+        [MaxLength(1000)] public string? Remarks { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         [MaxLength(200)] public string CreatedBy { get; set; } = "System";
+        public DateTime? UpdatedAt { get; set; }
+        [MaxLength(200)] public string UpdatedBy { get; set; } = "System";
         public bool IsDeleted { get; set; } = false;
 
         [ForeignKey(nameof(AgencyId))]
@@ -432,14 +454,19 @@ namespace beeproperties.admin.webapi.repository.Context
         public int Id { get; set; }
         public Guid Guid { get; set; } = Guid.NewGuid();
         public int AgencyId { get; set; }
-        [MaxLength(50)] public string Timestamp { get; set; } = string.Empty;
-        [MaxLength(150)] public string Type { get; set; } = string.Empty;
-        [MaxLength(50)] public string Decision { get; set; } = string.Empty;
-        [MaxLength(200)] public string Reviewer { get; set; } = "Super Admin";
+        public int? PropertyAssignmentId { get; set; }
+        [MaxLength(50)] public string ApprovalType { get; set; } = string.Empty;
+        [MaxLength(100)] public string Decision { get; set; } = string.Empty;
+        [MaxLength(150)] public string Reviewer { get; set; } = "Super Admin";
         public string? Comments { get; set; }
-        public string? ChangesRequested { get; set; }
+        [MaxLength(1000)] public string? ChangesRequested { get; set; }
+        public string? Details { get; set; }
+        public DateTime Timestamp { get; set; } = DateTime.UtcNow;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         [MaxLength(200)] public string CreatedBy { get; set; } = "System";
+        public DateTime? UpdatedAt { get; set; }
+        [MaxLength(200)] public string UpdatedBy { get; set; } = "System";
+        public bool IsDeleted { get; set; } = false;
 
         [ForeignKey(nameof(AgencyId))]
         public virtual AgencyDbEntity? Agency { get; set; }
@@ -634,7 +661,6 @@ namespace beeproperties.admin.webapi.repository.Context
         [MaxLength(500)] public string PasswordHash { get; set; } = string.Empty;
         [MaxLength(200)] public string Salt { get; set; } = string.Empty;
         [MaxLength(150)] public string FullName { get; set; } = string.Empty;
-        [MaxLength(10)] public string? Initials { get; set; } = "SA";
         [MaxLength(50)] public string Role { get; set; } = "Super Admin";
         [MaxLength(50)] public string? Phone { get; set; }
         [MaxLength(100)] public string? Title { get; set; }

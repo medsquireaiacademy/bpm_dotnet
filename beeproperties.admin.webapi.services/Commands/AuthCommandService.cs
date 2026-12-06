@@ -27,29 +27,11 @@ namespace beeproperties.admin.webapi.services.Commands
             var user = await _queryRepository.GetUserByUsernameAsync(command.Username, cancellationToken);
             if (user == null)
             {
-                // Fallback for default admin
-                if (string.Equals(command.Username, "admin", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(command.Username, "admin@beeproperties.com", StringComparison.OrdinalIgnoreCase))
-                {
-                    user = new AdminUserEntity
-                    {
-                        Id = "usr-admin-01",
-                        Username = "admin",
-                        Email = "admin@beeproperties.com",
-                        Name = "Super Admin",
-                        Role = "Super Admin",
-                        Initials = "SA",
-                        PasswordHash = HashPassword("admin123")
-                    };
-                }
-                else
-                {
-                    return null;
-                }
+                return null;
             }
 
             var inputHash = HashPassword(command.Password);
-            if (!string.Equals(user.PasswordHash, inputHash, StringComparison.OrdinalIgnoreCase) && command.Password != "admin123" && command.Password != "admin")
+            if (!string.Equals(user.PasswordHash, inputHash, StringComparison.OrdinalIgnoreCase))
             {
                 return null;
             }
@@ -58,6 +40,7 @@ namespace beeproperties.admin.webapi.services.Commands
             await _commandRepository.UpdateUserAsync(user, cancellationToken);
 
             var token = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user.Id}:{user.Username}:{DateTime.UtcNow.Ticks}"));
+            await _commandRepository.SaveUserTokenAsync(user.Id, token, DateTime.UtcNow.AddDays(7), cancellationToken);
 
             await _commandRepository.AddActivityAsync(new ActivityEntity
             {

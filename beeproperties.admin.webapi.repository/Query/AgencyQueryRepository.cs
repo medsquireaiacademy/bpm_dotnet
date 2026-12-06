@@ -1,35 +1,39 @@
-using beeproperties.admin.webapi.repository.Data;
+using System.Data;
+using beeproperties.admin.webapi.repository.Context;
 using beeproperties.admin.webapi.repository.Entities;
+using beeproperties.admin.webapi.repository.Helpers;
 using beeproperties.admin.webapi.repository.Query.Interface;
+using Dapper;
 
 namespace beeproperties.admin.webapi.repository.Query
 {
     public class AgencyQueryRepository : IAgencyQueryRepository
     {
-        private readonly IAgencyDataStore _dataStore;
+        private readonly ISqlConnectionFactory _connectionFactory;
 
-        public AgencyQueryRepository(IAgencyDataStore dataStore)
+        public AgencyQueryRepository(ISqlConnectionFactory connectionFactory)
         {
-            _dataStore = dataStore;
+            _connectionFactory = connectionFactory;
         }
 
-        public Task<List<AgencyEntity>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<List<AgencyEntity>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            var results = _dataStore.GetAll().ToList();
-            return Task.FromResult(results);
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            using var multi = await conn.QueryMultipleAsync(
+                new CommandDefinition("[Agency].[usp_GetAllAgencies]", commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return await RepositorySqlHelper.ReadAgenciesAsync(multi);
         }
 
-        public Task<AgencyEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<AgencyEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
         {
-            var result = _dataStore.GetById(id);
-            return Task.FromResult(result);
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            return await RepositorySqlHelper.LoadAgencyByIdAsync(conn, id, cancellationToken);
         }
 
-        public Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default)
         {
-            var exists = _dataStore.Exists(id);
-            return Task.FromResult(exists);
+            return await GetByIdAsync(id, cancellationToken) != null;
         }
     }
 }
-

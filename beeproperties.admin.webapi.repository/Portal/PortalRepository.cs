@@ -1,0 +1,463 @@
+using System.Data;
+using beeproperties.admin.webapi.repository.Context;
+using beeproperties.admin.webapi.repository.Entities;
+using Dapper;
+
+namespace beeproperties.admin.webapi.repository.Portal
+{
+    public class PortalAmenityBookingEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string AmenityId { get; set; } = string.Empty;
+        public string AmenityName { get; set; } = string.Empty;
+        public string AmenityCategory { get; set; } = string.Empty;
+        public string? PropertyId { get; set; }
+        public string? PropertyName { get; set; }
+        public string? FlatNumber { get; set; }
+        public string ResidentName { get; set; } = string.Empty;
+        public string? ResidentPhone { get; set; }
+        public string BookingDate { get; set; } = string.Empty;
+        public string TimeSlot { get; set; } = string.Empty;
+        public string Purpose { get; set; } = string.Empty;
+        public string Status { get; set; } = "Pending";
+        public DateTime CreatedAt { get; set; }
+    }
+
+    public class PortalAnnouncementEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string? CommunityId { get; set; }
+        public string? PropertyId { get; set; }
+        public string? PropertyName { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string Message { get; set; } = string.Empty;
+        public string Category { get; set; } = "General";
+        public string Priority { get; set; } = "Normal";
+        public string TargetAudience { get; set; } = "All";
+        public string PublishedBy { get; set; } = "Admin";
+        public DateTime PublishedAt { get; set; }
+        public DateTime? ExpiresAt { get; set; }
+        public bool IsPinned { get; set; }
+    }
+
+    public class PortalNotificationEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string? UserId { get; set; }
+        public string? PropertyId { get; set; }
+        public string TargetPortal { get; set; } = "All";
+        public string Title { get; set; } = string.Empty;
+        public string Message { get; set; } = string.Empty;
+        public string NotificationType { get; set; } = "info";
+        public string? RelatedType { get; set; }
+        public string? RelatedId { get; set; }
+        public bool IsRead { get; set; }
+        public DateTime CreatedAt { get; set; }
+    }
+
+    public class PortalResidentDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string PropertyId { get; set; } = string.Empty;
+        public string PropertyName { get; set; } = string.Empty;
+        public string BlockCode { get; set; } = string.Empty;
+        public string BlockName { get; set; } = string.Empty;
+        public int FloorNumber { get; set; }
+        public string FlatId { get; set; } = string.Empty;
+        public string FlatNumber { get; set; } = string.Empty;
+        public string ResidentType { get; set; } = string.Empty;
+        public string FullName { get; set; } = string.Empty;
+        public string Phone { get; set; } = string.Empty;
+        public string? Email { get; set; }
+        public string? LeaseStartDate { get; set; }
+        public string? LeaseEndDate { get; set; }
+        public string? VehicleNumber { get; set; }
+        public string? ParkingSlot { get; set; }
+        public string? PetDetails { get; set; }
+        public string? EmergencyContactName { get; set; }
+        public string? EmergencyContactPhone { get; set; }
+        public bool IsActive { get; set; }
+    }
+
+    public class PortalVehicleEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string PropertyId { get; set; } = string.Empty;
+        public string? FlatId { get; set; }
+        public string? FlatNumber { get; set; }
+        public string VehicleNumber { get; set; } = string.Empty;
+        public string VehicleType { get; set; } = "Car";
+        public string? MakeModel { get; set; }
+        public string? Color { get; set; }
+        public string? ParkingSlot { get; set; }
+        public bool IsActive { get; set; }
+    }
+
+    public class PortalPetEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string PropertyId { get; set; } = string.Empty;
+        public string? FlatId { get; set; }
+        public string? FlatNumber { get; set; }
+        public string PetName { get; set; } = string.Empty;
+        public string Species { get; set; } = "Dog";
+        public string? Breed { get; set; }
+        public int AgeYears { get; set; }
+        public string VaccinationStatus { get; set; } = "Up to date";
+        public bool IsActive { get; set; }
+    }
+
+    public class PortalMaintenanceDueEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string PropertyId { get; set; } = string.Empty;
+        public string PropertyName { get; set; } = string.Empty;
+        public string FlatNumber { get; set; } = string.Empty;
+        public string ResidentName { get; set; } = string.Empty;
+        public string BillingMonth { get; set; } = string.Empty;
+        public decimal Amount { get; set; }
+        public string DueDate { get; set; } = string.Empty;
+        public string Status { get; set; } = "Pending";
+        public DateTime? PaidDate { get; set; }
+        public string? PaymentMethod { get; set; }
+        public string? TransactionRef { get; set; }
+    }
+
+    public class PortalRegistrationRequestEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string PropertyId { get; set; } = string.Empty;
+        public string PropertyName { get; set; } = string.Empty;
+        public string FlatNumber { get; set; } = string.Empty;
+        public string FullName { get; set; } = string.Empty;
+        public string ResidentType { get; set; } = "Tenant";
+        public string Phone { get; set; } = string.Empty;
+        public string? Email { get; set; }
+        public string Status { get; set; } = "Pending";
+        public string? Notes { get; set; }
+        public DateTime SubmittedAt { get; set; }
+        public string? ReviewedBy { get; set; }
+        public DateTime? ReviewedAt { get; set; }
+    }
+
+    public class PortalGovernanceMemberEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string? AgencyId { get; set; }
+        public string? PropertyId { get; set; }
+        public string? PropertyName { get; set; }
+        public string Level { get; set; } = string.Empty;
+        public string? BlockCode { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Role { get; set; } = string.Empty;
+        public string? Email { get; set; }
+        public string? Phone { get; set; }
+        public string? Office { get; set; }
+        public string? Shift { get; set; }
+        public string? Scope { get; set; }
+        public string Status { get; set; } = "Active";
+    }
+
+    public interface IPortalRepository
+    {
+        Task<List<CommunityAmenityEntity>> GetAmenitiesAsync(string? communityId, CancellationToken ct = default);
+        Task<List<PortalAmenityBookingEntity>> GetAmenityBookingsAsync(string? propertyId, CancellationToken ct = default);
+        Task<PortalAmenityBookingEntity> SaveAmenityBookingAsync(string? id, PortalAmenityBookingEntity booking, CancellationToken ct = default);
+
+        Task<List<PortalAnnouncementEntity>> GetAnnouncementsAsync(string? propertyId, CancellationToken ct = default);
+        Task<PortalAnnouncementEntity> SaveAnnouncementAsync(PortalAnnouncementEntity announcement, CancellationToken ct = default);
+        Task<bool> DeleteAnnouncementAsync(string id, CancellationToken ct = default);
+
+        Task<List<PortalNotificationEntity>> GetNotificationsAsync(string? targetPortal, string? propertyId, int limit, CancellationToken ct = default);
+        Task<PortalNotificationEntity> AddNotificationAsync(PortalNotificationEntity notification, CancellationToken ct = default);
+        Task<bool> MarkNotificationReadAsync(string id, CancellationToken ct = default);
+
+        Task<List<PortalResidentDto>> GetResidentsAsync(string? propertyId, CancellationToken ct = default);
+
+        Task<List<PortalVehicleEntity>> GetVehiclesAsync(string? propertyId, string? flatNumber, CancellationToken ct = default);
+        Task<PortalVehicleEntity> SaveVehicleAsync(PortalVehicleEntity vehicle, CancellationToken ct = default);
+        Task<bool> DeleteVehicleAsync(string id, CancellationToken ct = default);
+
+        Task<List<PortalPetEntity>> GetPetsAsync(string? propertyId, string? flatNumber, CancellationToken ct = default);
+        Task<PortalPetEntity> SavePetAsync(PortalPetEntity pet, CancellationToken ct = default);
+        Task<bool> DeletePetAsync(string id, CancellationToken ct = default);
+
+        Task<List<PortalMaintenanceDueEntity>> GetMaintenanceDuesAsync(string? propertyId, CancellationToken ct = default);
+        Task<bool> PayMaintenanceDueAsync(string id, string paymentMethod, string? transactionRef, CancellationToken ct = default);
+
+        Task<List<PortalRegistrationRequestEntity>> GetRegistrationRequestsAsync(string? propertyId, CancellationToken ct = default);
+        Task<PortalRegistrationRequestEntity> SaveRegistrationRequestAsync(PortalRegistrationRequestEntity req, CancellationToken ct = default);
+        Task<bool> ReviewRegistrationRequestAsync(string id, string status, string? reviewedBy, string? notes, CancellationToken ct = default);
+
+        Task<List<PortalGovernanceMemberEntity>> GetGovernanceMembersAsync(string? agencyId, CancellationToken ct = default);
+        Task<PortalGovernanceMemberEntity> SaveGovernanceMemberAsync(PortalGovernanceMemberEntity member, CancellationToken ct = default);
+        Task<bool> DeleteGovernanceMemberAsync(string id, CancellationToken ct = default);
+    }
+
+    public class PortalRepository : IPortalRepository
+    {
+        private readonly ISqlConnectionFactory _connectionFactory;
+
+        public PortalRepository(ISqlConnectionFactory connectionFactory)
+        {
+            _connectionFactory = connectionFactory;
+        }
+
+        public async Task<List<CommunityAmenityEntity>> GetAmenitiesAsync(string? communityId, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var rows = await conn.QueryAsync<CommunityAmenityEntity>(
+                new CommandDefinition("[Community].[usp_GetAmenities]", new { CommunityIdOrKey = communityId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return rows.ToList();
+        }
+
+        public async Task<List<PortalAmenityBookingEntity>> GetAmenityBookingsAsync(string? propertyId, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var rows = await conn.QueryAsync<PortalAmenityBookingEntity>(
+                new CommandDefinition("[Community].[usp_GetAmenityBookings]", new { PropertyIdOrKey = propertyId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return rows.ToList();
+        }
+
+        public async Task<PortalAmenityBookingEntity> SaveAmenityBookingAsync(string? id, PortalAmenityBookingEntity booking, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            return await conn.QuerySingleAsync<PortalAmenityBookingEntity>(
+                new CommandDefinition("[Community].[usp_SaveAmenityBooking]", new
+                {
+                    IdOrKey = id,
+                    AmenityIdOrKey = booking.AmenityId,
+                    PropertyIdOrKey = booking.PropertyId,
+                    booking.FlatNumber,
+                    booking.ResidentName,
+                    booking.ResidentPhone,
+                    booking.BookingDate,
+                    booking.TimeSlot,
+                    booking.Purpose,
+                    booking.Status
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<List<PortalAnnouncementEntity>> GetAnnouncementsAsync(string? propertyId, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var rows = await conn.QueryAsync<PortalAnnouncementEntity>(
+                new CommandDefinition("[Community].[usp_GetAnnouncements]", new { PropertyIdOrKey = propertyId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return rows.ToList();
+        }
+
+        public async Task<PortalAnnouncementEntity> SaveAnnouncementAsync(PortalAnnouncementEntity announcement, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            return await conn.QuerySingleAsync<PortalAnnouncementEntity>(
+                new CommandDefinition("[Community].[usp_SaveAnnouncement]", new
+                {
+                    PropertyIdOrKey = announcement.PropertyId,
+                    announcement.Title,
+                    announcement.Message,
+                    announcement.Category,
+                    announcement.Priority,
+                    announcement.TargetAudience,
+                    announcement.PublishedBy,
+                    announcement.IsPinned
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<bool> DeleteAnnouncementAsync(string id, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var affected = await conn.ExecuteScalarAsync<int>(
+                new CommandDefinition("[Community].[usp_DeleteAnnouncement]", new { IdOrKey = id }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return affected > 0;
+        }
+
+        public async Task<List<PortalNotificationEntity>> GetNotificationsAsync(string? targetPortal, string? propertyId, int limit, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var rows = await conn.QueryAsync<PortalNotificationEntity>(
+                new CommandDefinition("[Auth].[usp_GetNotifications]", new { TargetPortal = targetPortal, PropertyIdOrKey = propertyId, Limit = limit > 0 ? limit : 50 }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return rows.ToList();
+        }
+
+        public async Task<PortalNotificationEntity> AddNotificationAsync(PortalNotificationEntity notification, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            return await conn.QuerySingleAsync<PortalNotificationEntity>(
+                new CommandDefinition("[Auth].[usp_AddNotification]", new
+                {
+                    PropertyIdOrKey = notification.PropertyId,
+                    notification.TargetPortal,
+                    notification.Title,
+                    notification.Message,
+                    notification.NotificationType,
+                    notification.RelatedType,
+                    notification.RelatedId
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<bool> MarkNotificationReadAsync(string id, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var affected = await conn.ExecuteScalarAsync<int>(
+                new CommandDefinition("[Auth].[usp_MarkNotificationRead]", new { IdOrKey = id }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return affected > 0;
+        }
+
+        public async Task<List<PortalResidentDto>> GetResidentsAsync(string? propertyId, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var rows = await conn.QueryAsync<PortalResidentDto>(
+                new CommandDefinition("[Property].[usp_GetResidents]", new { PropertyIdOrKey = propertyId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return rows.ToList();
+        }
+
+        public async Task<List<PortalVehicleEntity>> GetVehiclesAsync(string? propertyId, string? flatNumber, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var rows = await conn.QueryAsync<PortalVehicleEntity>(
+                new CommandDefinition("[Property].[usp_GetVehicles]", new { PropertyIdOrKey = propertyId, FlatNumber = flatNumber }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return rows.ToList();
+        }
+
+        public async Task<PortalVehicleEntity> SaveVehicleAsync(PortalVehicleEntity vehicle, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            return await conn.QuerySingleAsync<PortalVehicleEntity>(
+                new CommandDefinition("[Property].[usp_SaveVehicle]", new
+                {
+                    PropertyIdOrKey = vehicle.PropertyId,
+                    vehicle.FlatNumber,
+                    vehicle.VehicleNumber,
+                    vehicle.VehicleType,
+                    vehicle.MakeModel,
+                    vehicle.Color,
+                    vehicle.ParkingSlot
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<bool> DeleteVehicleAsync(string id, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var affected = await conn.ExecuteScalarAsync<int>(
+                new CommandDefinition("[Property].[usp_DeleteVehicle]", new { IdOrKey = id }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return affected > 0;
+        }
+
+        public async Task<List<PortalPetEntity>> GetPetsAsync(string? propertyId, string? flatNumber, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var rows = await conn.QueryAsync<PortalPetEntity>(
+                new CommandDefinition("[Property].[usp_GetPets]", new { PropertyIdOrKey = propertyId, FlatNumber = flatNumber }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return rows.ToList();
+        }
+
+        public async Task<PortalPetEntity> SavePetAsync(PortalPetEntity pet, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            return await conn.QuerySingleAsync<PortalPetEntity>(
+                new CommandDefinition("[Property].[usp_SavePet]", new
+                {
+                    PropertyIdOrKey = pet.PropertyId,
+                    pet.FlatNumber,
+                    pet.PetName,
+                    pet.Species,
+                    pet.Breed,
+                    pet.AgeYears,
+                    pet.VaccinationStatus
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<bool> DeletePetAsync(string id, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var affected = await conn.ExecuteScalarAsync<int>(
+                new CommandDefinition("[Property].[usp_DeletePet]", new { IdOrKey = id }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return affected > 0;
+        }
+
+        public async Task<List<PortalMaintenanceDueEntity>> GetMaintenanceDuesAsync(string? propertyId, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var rows = await conn.QueryAsync<PortalMaintenanceDueEntity>(
+                new CommandDefinition("[Property].[usp_GetMaintenanceDues]", new { PropertyIdOrKey = propertyId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return rows.ToList();
+        }
+
+        public async Task<bool> PayMaintenanceDueAsync(string id, string paymentMethod, string? transactionRef, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var affected = await conn.ExecuteScalarAsync<int>(
+                new CommandDefinition("[Property].[usp_PayMaintenanceDue]", new { IdOrKey = id, PaymentMethod = paymentMethod, TransactionRef = transactionRef }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return affected > 0;
+        }
+
+        public async Task<List<PortalRegistrationRequestEntity>> GetRegistrationRequestsAsync(string? propertyId, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var rows = await conn.QueryAsync<PortalRegistrationRequestEntity>(
+                new CommandDefinition("[Property].[usp_GetRegistrationRequests]", new { PropertyIdOrKey = propertyId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return rows.ToList();
+        }
+
+        public async Task<PortalRegistrationRequestEntity> SaveRegistrationRequestAsync(PortalRegistrationRequestEntity req, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            return await conn.QuerySingleAsync<PortalRegistrationRequestEntity>(
+                new CommandDefinition("[Property].[usp_SaveRegistrationRequest]", new
+                {
+                    PropertyIdOrKey = req.PropertyId,
+                    req.FlatNumber,
+                    req.FullName,
+                    req.ResidentType,
+                    req.Phone,
+                    req.Email,
+                    req.Notes
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<bool> ReviewRegistrationRequestAsync(string id, string status, string? reviewedBy, string? notes, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var affected = await conn.ExecuteScalarAsync<int>(
+                new CommandDefinition("[Property].[usp_ReviewRegistrationRequest]", new { IdOrKey = id, Status = status, ReviewedBy = reviewedBy, Notes = notes }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return affected > 0;
+        }
+
+        public async Task<List<PortalGovernanceMemberEntity>> GetGovernanceMembersAsync(string? agencyId, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var rows = await conn.QueryAsync<PortalGovernanceMemberEntity>(
+                new CommandDefinition("[Agency].[usp_GetGovernanceMembers]", new { AgencyIdOrKey = agencyId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return rows.ToList();
+        }
+
+        public async Task<PortalGovernanceMemberEntity> SaveGovernanceMemberAsync(PortalGovernanceMemberEntity member, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            return await conn.QuerySingleAsync<PortalGovernanceMemberEntity>(
+                new CommandDefinition("[Agency].[usp_SaveGovernanceMember]", new
+                {
+                    AgencyIdOrKey = member.AgencyId,
+                    PropertyIdOrKey = member.PropertyId,
+                    member.Level,
+                    member.BlockCode,
+                    member.Name,
+                    member.Role,
+                    member.Email,
+                    member.Phone,
+                    member.Office,
+                    member.Shift,
+                    member.Scope,
+                    member.Status
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<bool> DeleteGovernanceMemberAsync(string id, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var affected = await conn.ExecuteScalarAsync<int>(
+                new CommandDefinition("[Agency].[usp_DeleteGovernanceMember]", new { IdOrKey = id }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return affected > 0;
+        }
+    }
+}

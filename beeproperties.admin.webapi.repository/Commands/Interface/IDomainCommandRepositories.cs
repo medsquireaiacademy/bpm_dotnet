@@ -37,5 +37,6 @@ namespace beeproperties.admin.webapi.repository.Commands.Interface
     {
         Task<AdminUserEntity> UpdateUserAsync(AdminUserEntity user, CancellationToken cancellationToken = default);
         Task AddActivityAsync(ActivityEntity activity, CancellationToken cancellationToken = default);
+        Task SaveUserTokenAsync(string userIdOrKey, string refreshToken, DateTime expiresAt, CancellationToken cancellationToken = default);
     }
 }

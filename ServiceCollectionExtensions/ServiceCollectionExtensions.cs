@@ -3,7 +3,7 @@ using beeproperties.admin.webapi.Handler.Query;
 using beeproperties.admin.webapi.repository.Commands;
 using beeproperties.admin.webapi.repository.Commands.Interface;
 using beeproperties.admin.webapi.repository.Context;
-using beeproperties.admin.webapi.repository.Data;
+using beeproperties.admin.webapi.repository.Portal;
 using beeproperties.admin.webapi.repository.Query;
 using beeproperties.admin.webapi.repository.Query.Interface;
 using beeproperties.admin.webapi.services.Commands;
@@ -23,20 +23,12 @@ namespace beeproperties.admin.webapi.ServiceCollectionExtensions
             {
                 var config = configuration ?? serviceProvider.GetRequiredService<IConfiguration>();
                 var connectionString = config.GetConnectionString("DefaultConnection")
-                    ?? "Server=13.204.39.91;Database=YodaLIMS;User Id=sa;Password=dev1@dms;TrustServerCertificate=True;MultipleActiveResultSets=true;";
+                    ?? "Server=13.204.39.91;Database=BPM;User Id=sa;Password=dev1@dms;TrustServerCertificate=True;MultipleActiveResultSets=true;";
                 options.UseSqlServer(connectionString);
             });
 
+            services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
             services.AddScoped<IDatabaseSeeder, DatabaseSeeder>();
-
-            // Data Stores (In-memory singletons seeded from complete_application_data.json)
-            services.AddSingleton<ICommunityDataStore, CommunityDataStore>();
-            services.AddSingleton<IAgencyDataStore, AgencyDataStore>();
-            services.AddSingleton<IPropertyDataStore, PropertyDataStore>();
-            services.AddSingleton<IMaintenanceDataStore, MaintenanceDataStore>();
-            services.AddSingleton<ISecurityDataStore, SecurityDataStore>();
-            services.AddSingleton<ISettingsDataStore, SettingsDataStore>();
-            services.AddSingleton<IAuthDataStore, AuthDataStore>();
 
             // Repositories
             services.AddScoped<ICommunityCommandRepository, CommunityCommandRepository>()
@@ -53,6 +45,7 @@ namespace beeproperties.admin.webapi.ServiceCollectionExtensions
                     .AddScoped<ISettingsQueryRepository, SettingsQueryRepository>();
             services.AddScoped<IAuthCommandRepository, AuthCommandRepository>()
                     .AddScoped<IAuthQueryRepository, AuthQueryRepository>();
+            services.AddScoped<IPortalRepository, PortalRepository>();
 
             // Services
             services.AddScoped<ICommunityCommandService, CommunityCommandService>()

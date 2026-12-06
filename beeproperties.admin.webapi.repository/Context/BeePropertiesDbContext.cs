@@ -162,7 +162,7 @@ namespace beeproperties.admin.webapi.repository.Context
                 entity.HasKey(e => e.Id);
                 entity.HasOne(e => e.RwaAssociation)
                       .WithMany(r => r.Committee)
-                      .HasForeignKey(e => e.RwaId)
+                      .HasForeignKey(e => e.RwaAssociationId)
                       .OnDelete(DeleteBehavior.Cascade);
             });
 

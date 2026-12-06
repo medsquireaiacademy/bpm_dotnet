@@ -34,7 +34,7 @@ builder.Services.AddCors(options =>
 
 // Configure Entity Framework Core with connection string from appsettings.json
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Server=13.204.39.91;Database=YodaLIMS;User Id=sa;Password=dev1@dms;TrustServerCertificate=True;MultipleActiveResultSets=true;";
+    ?? "Server=13.204.39.91;Database=BPM;User Id=sa;Password=dev1@dms;TrustServerCertificate=True;MultipleActiveResultSets=true;";
 
 builder.Services.AddDbContext<BeePropertiesDbContext>(options =>
     options.UseSqlServer(connectionString, sqlOptions =>

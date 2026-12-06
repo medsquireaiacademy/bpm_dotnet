@@ -1,150 +1,230 @@
-using beeproperties.admin.webapi.repository.Data;
+using System.Data;
+using System.Text.Json;
+using beeproperties.admin.webapi.repository.Context;
 using beeproperties.admin.webapi.repository.Entities;
+using beeproperties.admin.webapi.repository.Helpers;
 using beeproperties.admin.webapi.repository.Query.Interface;
+using Dapper;
 
 namespace beeproperties.admin.webapi.repository.Query
 {
     public class PropertyQueryRepository : IPropertyQueryRepository
     {
-        private readonly IPropertyDataStore _dataStore;
+        private readonly ISqlConnectionFactory _connectionFactory;
 
-        public PropertyQueryRepository(IPropertyDataStore dataStore)
+        public PropertyQueryRepository(ISqlConnectionFactory connectionFactory)
         {
-            _dataStore = dataStore;
+            _connectionFactory = connectionFactory;
         }
 
-        public Task<List<PropertyEntity>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<List<PropertyEntity>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetAll().ToList());
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            using var multi = await conn.QueryMultipleAsync(
+                new CommandDefinition("[Property].[usp_GetAllProperties]", commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return await RepositorySqlHelper.ReadPropertiesAsync(multi);
         }
 
-        public Task<PropertyEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<PropertyEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetById(id));
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            return await RepositorySqlHelper.LoadPropertyByIdAsync(conn, id, cancellationToken);
         }
 
-        public Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.Exists(id));
+            return await GetByIdAsync(id, cancellationToken) != null;
         }
     }
 
     public class MaintenanceQueryRepository : IMaintenanceQueryRepository
     {
-        private readonly IMaintenanceDataStore _dataStore;
+        private readonly ISqlConnectionFactory _connectionFactory;
 
-        public MaintenanceQueryRepository(IMaintenanceDataStore dataStore)
+        public MaintenanceQueryRepository(ISqlConnectionFactory connectionFactory)
         {
-            _dataStore = dataStore;
+            _connectionFactory = connectionFactory;
         }
 
-        public Task<List<MaintenanceRequestEntity>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<List<MaintenanceRequestEntity>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetAll().ToList());
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            using var multi = await conn.QueryMultipleAsync(
+                new CommandDefinition("[Maintenance].[usp_GetRequests]", new { PropertyIdOrKey = (string?)null, AgencyIdOrKey = (string?)null }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return await RepositorySqlHelper.ReadMaintenanceRequestsAsync(multi);
         }
 
-        public Task<MaintenanceRequestEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<MaintenanceRequestEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetById(id));
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            return await RepositorySqlHelper.LoadMaintenanceByIdAsync(conn, id, cancellationToken);
         }
 
-        public Task<List<MaintenanceRequestEntity>> GetByPropertyIdAsync(string propertyId, CancellationToken cancellationToken = default)
+        public async Task<List<MaintenanceRequestEntity>> GetByPropertyIdAsync(string propertyId, CancellationToken cancellationToken = default)
         {
-            var results = _dataStore.GetAll()
-                .Where(r => string.Equals(r.PropertyId, propertyId, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            return Task.FromResult(results);
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            using var multi = await conn.QueryMultipleAsync(
+                new CommandDefinition("[Maintenance].[usp_GetRequests]", new { PropertyIdOrKey = propertyId, AgencyIdOrKey = (string?)null }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return await RepositorySqlHelper.ReadMaintenanceRequestsAsync(multi);
         }
 
-        public Task<List<MaintenanceRequestEntity>> GetByAgencyIdAsync(string agencyId, CancellationToken cancellationToken = default)
+        public async Task<List<MaintenanceRequestEntity>> GetByAgencyIdAsync(string agencyId, CancellationToken cancellationToken = default)
         {
-            var results = _dataStore.GetAll()
-                .Where(r => string.Equals(r.AssignedAgencyId, agencyId, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            return Task.FromResult(results);
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            using var multi = await conn.QueryMultipleAsync(
+                new CommandDefinition("[Maintenance].[usp_GetRequests]", new { PropertyIdOrKey = (string?)null, AgencyIdOrKey = agencyId }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return await RepositorySqlHelper.ReadMaintenanceRequestsAsync(multi);
         }
     }
 
     public class SecurityQueryRepository : ISecurityQueryRepository
     {
-        private readonly ISecurityDataStore _dataStore;
+        private readonly ISqlConnectionFactory _connectionFactory;
 
-        public SecurityQueryRepository(ISecurityDataStore dataStore)
+        public SecurityQueryRepository(ISqlConnectionFactory connectionFactory)
         {
-            _dataStore = dataStore;
+            _connectionFactory = connectionFactory;
         }
 
-        public Task<List<SecurityDeploymentEntity>> GetAllAsync(CancellationToken cancellationToken = default)
+        public async Task<List<SecurityDeploymentEntity>> GetAllAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetAll().ToList());
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            using var multi = await conn.QueryMultipleAsync(
+                new CommandDefinition("[SecurityOps].[usp_GetDeployments]", new { PropertyIdOrKey = (string?)null }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return await RepositorySqlHelper.ReadSecurityDeploymentsAsync(multi);
         }
 
-        public Task<SecurityDeploymentEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<SecurityDeploymentEntity?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetById(id));
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            return await RepositorySqlHelper.LoadSecurityByIdAsync(conn, id, cancellationToken);
         }
 
-        public Task<List<SecurityDeploymentEntity>> GetByPropertyIdAsync(string propertyId, CancellationToken cancellationToken = default)
+        public async Task<List<SecurityDeploymentEntity>> GetByPropertyIdAsync(string propertyId, CancellationToken cancellationToken = default)
         {
-            var results = _dataStore.GetAll()
-                .Where(d => string.Equals(d.PropertyId, propertyId, StringComparison.OrdinalIgnoreCase))
-                .ToList();
-            return Task.FromResult(results);
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            using var multi = await conn.QueryMultipleAsync(
+                new CommandDefinition("[SecurityOps].[usp_GetDeployments]", new { PropertyIdOrKey = propertyId }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return await RepositorySqlHelper.ReadSecurityDeploymentsAsync(multi);
         }
     }
 
     public class SettingsQueryRepository : ISettingsQueryRepository
     {
-        private readonly ISettingsDataStore _dataStore;
+        private readonly ISqlConnectionFactory _connectionFactory;
 
-        public SettingsQueryRepository(ISettingsDataStore dataStore)
+        public SettingsQueryRepository(ISqlConnectionFactory connectionFactory)
         {
-            _dataStore = dataStore;
+            _connectionFactory = connectionFactory;
         }
 
-        public Task<List<ServiceCategoryEntity>> GetServiceCategoriesAsync(CancellationToken cancellationToken = default)
+        public async Task<List<ServiceCategoryEntity>> GetServiceCategoriesAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetServiceCategories().ToList());
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            var items = await conn.QueryAsync<ServiceCategoryEntity>(
+                new CommandDefinition("[Config].[usp_GetServiceCategories]", commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return items.ToList();
         }
 
-        public Task<ServiceCategoryEntity?> GetServiceCategoryByIdAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<ServiceCategoryEntity?> GetServiceCategoryByIdAsync(string id, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetServiceCategoryById(id));
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            return await conn.QueryFirstOrDefaultAsync<ServiceCategoryEntity>(
+                new CommandDefinition("[Config].[usp_GetServiceCategoryById]", new { IdOrKey = id }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
         }
 
-        public Task<List<string>> GetLookupsAsync(string group, CancellationToken cancellationToken = default)
+        public async Task<List<string>> GetLookupsAsync(string group, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetLookupValues(group));
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            var items = await conn.QueryAsync<string>(
+                new CommandDefinition("[Config].[usp_GetLookups]", new { LookupGroup = group }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return items.ToList();
         }
 
-        public Task<AppPreferencesEntity> GetPreferencesAsync(CancellationToken cancellationToken = default)
+        public async Task<AppPreferencesEntity> GetPreferencesAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetPreferences());
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            var row = await conn.QueryFirstOrDefaultAsync<AppPreferencesEntity>(
+                new CommandDefinition("[Config].[usp_GetPreferences]", commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return HydratePreferences(row ?? new AppPreferencesEntity());
+        }
+
+        internal static AppPreferencesEntity HydratePreferences(AppPreferencesEntity prefs)
+        {
+            if (!string.IsNullOrWhiteSpace(prefs.PreferencesJson))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(prefs.PreferencesJson);
+                    var root = doc.RootElement;
+                    if (root.TryGetProperty("emailNotifications", out var en) && (en.ValueKind == JsonValueKind.True || en.ValueKind == JsonValueKind.False))
+                    {
+                        prefs.EmailNotifications = en.GetBoolean();
+                    }
+                    if (root.TryGetProperty("autoAssignCompatibleAgency", out var aa) && (aa.ValueKind == JsonValueKind.True || aa.ValueKind == JsonValueKind.False))
+                    {
+                        prefs.AutoAssignCompatibleAgency = aa.GetBoolean();
+                    }
+                    if (root.TryGetProperty("defaultScheduledSlot", out var slot) && slot.ValueKind == JsonValueKind.String)
+                    {
+                        prefs.DefaultScheduledSlot = slot.GetString() ?? prefs.DefaultScheduledSlot;
+                    }
+                }
+                catch
+                {
+                }
+            }
+            return prefs;
         }
     }
 
     public class AuthQueryRepository : IAuthQueryRepository
     {
-        private readonly IAuthDataStore _dataStore;
+        private readonly ISqlConnectionFactory _connectionFactory;
 
-        public AuthQueryRepository(IAuthDataStore dataStore)
+        public AuthQueryRepository(ISqlConnectionFactory connectionFactory)
         {
-            _dataStore = dataStore;
+            _connectionFactory = connectionFactory;
         }
 
-        public Task<AdminUserEntity?> GetUserByUsernameAsync(string username, CancellationToken cancellationToken = default)
+        public async Task<AdminUserEntity?> GetUserByUsernameAsync(string username, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetUserByUsername(username));
+            if (string.IsNullOrWhiteSpace(username)) return null;
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            var user = await conn.QueryFirstOrDefaultAsync<AdminUserEntity>(
+                new CommandDefinition("[Auth].[usp_GetUser]", new { Key = username }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return HydrateUser(user);
         }
 
-        public Task<AdminUserEntity?> GetUserByIdAsync(string id, CancellationToken cancellationToken = default)
+        public async Task<AdminUserEntity?> GetUserByIdAsync(string id, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetUserById(id));
+            if (string.IsNullOrWhiteSpace(id)) return null;
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            var user = await conn.QueryFirstOrDefaultAsync<AdminUserEntity>(
+                new CommandDefinition("[Auth].[usp_GetUser]", new { Key = id }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return HydrateUser(user);
         }
 
-        public Task<List<ActivityEntity>> GetRecentActivitiesAsync(int limit = 10, string? type = null, CancellationToken cancellationToken = default)
+        public async Task<List<ActivityEntity>> GetRecentActivitiesAsync(int limit = 10, string? type = null, CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(_dataStore.GetRecentActivities(limit, type).ToList());
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            var items = await conn.QueryAsync<ActivityEntity>(
+                new CommandDefinition("[Auth].[usp_GetRecentActivities]", new { Limit = limit > 0 ? limit : 10, ActivityType = type }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return items.ToList();
+        }
+
+        internal static AdminUserEntity? HydrateUser(AdminUserEntity? user)
+        {
+            if (user == null) return null;
+            var parts = user.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            user.Initials = parts.Length > 1
+                ? $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant()
+                : user.FullName.Length >= 2 ? user.FullName[..2].ToUpperInvariant() : "SA";
+            return user;
         }
     }
 }
