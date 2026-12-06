@@ -225,9 +225,15 @@ namespace beeproperties.admin.webapi.Controllers
             [FromRoute] string blockId,
             [FromRoute] string floorId,
             [FromBody] CreateFlatCommand command,
+            [FromServices] IGetFloorFlatsHandler getFlatsHandler,
             [FromServices] ICreateFlatHandler handler,
             CancellationToken cancellationToken)
         {
+            var existingFlats = await getFlatsHandler.HandleAsync(new GetFloorFlatsQuery(id, blockId, floorId), cancellationToken);
+            if (existingFlats.Any(fl => string.Equals(fl.Number?.Trim(), command.Number?.Trim(), StringComparison.OrdinalIgnoreCase)))
+            {
+                return Conflict(new SuccessResponse($"Flat '{command.Number}' already exists on this floor.", StatusCodes.Status409Conflict) { Success = false });
+            }
             command.PropertyId = id;
             command.BlockId = blockId;
             command.FloorId = floorId;

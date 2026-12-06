@@ -55,6 +55,10 @@ namespace beeproperties.admin.webapi.Controllers
             [FromServices] ICreateSecurityDeploymentHandler handler,
             CancellationToken cancellationToken = default)
         {
+            if (string.IsNullOrWhiteSpace(command.ApartmentId) || string.IsNullOrWhiteSpace(command.AgencyId))
+            {
+                return BadRequest(new SuccessResponse("Both apartmentId and agencyId are required.", StatusCodes.Status400BadRequest) { Success = false });
+            }
             var data = await handler.HandleAsync(command, cancellationToken);
             return Ok(new SuccessResponse<SecurityDeploymentDto>(data, "Security deployment created successfully."));
         }

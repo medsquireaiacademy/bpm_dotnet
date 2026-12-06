@@ -35,6 +35,17 @@ namespace beeproperties.admin.webapi.Controllers
         [HttpPost("Community/bookings")]
         public async Task<IActionResult> CreateBooking([FromBody] PortalAmenityBookingEntity body, CancellationToken ct = default)
         {
+            var existing = await _portalRepository.GetAmenityBookingsAsync(body.PropertyId, ct);
+            var hasOverlap = existing.Any(b =>
+                string.Equals(b.AmenityId, body.AmenityId, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(b.BookingDate, body.BookingDate, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(b.TimeSlot?.Trim(), body.TimeSlot?.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(b.Status, "Cancelled", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(b.Status, "Rejected", StringComparison.OrdinalIgnoreCase));
+            if (hasOverlap)
+            {
+                return Conflict(new SuccessResponse("This amenity slot is already booked for the selected date and time.", StatusCodes.Status409Conflict) { Success = false });
+            }
             var data = await _portalRepository.SaveAmenityBookingAsync(null, body, ct);
             return Ok(new SuccessResponse<PortalAmenityBookingEntity>(data, "Amenity booking created."));
         }

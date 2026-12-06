@@ -43,6 +43,28 @@ namespace beeproperties.admin.webapi.Validator.Commands
 
             RuleFor(x => x.Name)
                 .NotEmpty().WithMessage("Block name is required.");
+
+            RuleFor(x => x.FloorsCount)
+                .GreaterThan(0).WithMessage("Floors count must be greater than 0.");
+
+            RuleFor(x => x.FlatsPerFloor)
+                .GreaterThan(0).WithMessage("Flats per floor must be greater than 0.");
+        }
+    }
+
+    public class CreateFloorCommandValidator : AbstractValidator<CreateFloorCommand>
+    {
+        public CreateFloorCommandValidator()
+        {
+            RuleFor(x => x.PropertyId)
+                .NotEmpty().WithMessage("Property ID is required.");
+
+            RuleFor(x => x.BlockId)
+                .NotEmpty().WithMessage("Block ID is required.");
+
+            RuleFor(x => x.FloorNumber)
+                .Must(fn => !fn.HasValue || fn.Value > 0)
+                .WithMessage("Floor number must be greater than 0.");
         }
     }
 
