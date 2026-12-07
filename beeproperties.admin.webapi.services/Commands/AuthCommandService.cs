@@ -65,8 +65,12 @@ namespace beeproperties.admin.webapi.services.Commands
             }
 
             var user = await _queryRepository.GetUserByUsernameAsync(digits, cancellationToken);
-            PortalResidentDto? matchedResident = null;
+            if (user == null)
+            {
+                return null;
+            }
 
+            PortalResidentDto? matchedResident = null;
             if (_portalRepository != null)
             {
                 var residents = await _portalRepository.GetResidentsAsync(null, cancellationToken);
@@ -74,36 +78,10 @@ namespace beeproperties.admin.webapi.services.Commands
                     r.IsActive && string.Equals(ExtractLast10Digits(r.Phone), digits, StringComparison.Ordinal));
             }
 
-            var isTransientResident = false;
-            if (user == null)
-            {
-                if (matchedResident == null)
-                {
-                    return null;
-                }
+            user.LastLoginAt = DateTime.UtcNow;
+            await _commandRepository.UpdateUserAsync(user, cancellationToken);
 
-                isTransientResident = true;
-                user = new AdminUserEntity
-                {
-                    Id = $"res-{matchedResident.Id}",
-                    Username = digits,
-                    Email = !string.IsNullOrWhiteSpace(matchedResident.Email)
-                        ? matchedResident.Email.Trim()
-                        : $"resident-{matchedResident.Id}@beeproperty.com",
-                    FullName = matchedResident.FullName,
-                    Role = "RESIDENT",
-                    Initials = BuildInitials(matchedResident.FullName),
-                    Phone = matchedResident.Phone,
-                    Title = string.IsNullOrWhiteSpace(matchedResident.ResidentType) ? "Resident" : matchedResident.ResidentType
-                };
-            }
-            else
-            {
-                user.LastLoginAt = DateTime.UtcNow;
-                await _commandRepository.UpdateUserAsync(user, cancellationToken);
-            }
-
-            return await IssueAuthResponseAsync(user, matchedResident, isTransientResident, cancellationToken);
+            return await IssueAuthResponseAsync(user, matchedResident, isTransientResident: false, cancellationToken);
         }
 
         private async Task<AuthResponseDto> IssueAuthResponseAsync(
