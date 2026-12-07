@@ -1,3 +1,4 @@
+using beeproperties.admin.webapi.models.Models.Commands;
 using beeproperties.admin.webapi.Handler.Command;
 using beeproperties.admin.webapi.Handler.Query;
 using beeproperties.admin.webapi.repository.Commands;
@@ -28,6 +29,17 @@ namespace beeproperties.admin.webapi.ServiceCollectionExtensions
             });
 
             services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
+            var jwtSettings = new JwtSettings();
+            if (configuration != null)
+            {
+                jwtSettings.Secret = configuration["Jwt:Secret"] ?? jwtSettings.Secret;
+                jwtSettings.RefreshSecret = configuration["Jwt:RefreshSecret"] ?? jwtSettings.RefreshSecret;
+                if (int.TryParse(configuration["Jwt:ExpiresHours"], out var hours) && hours > 0)
+                    jwtSettings.ExpiresHours = hours;
+                if (int.TryParse(configuration["Jwt:RefreshExpiresDays"], out var days) && days > 0)
+                    jwtSettings.RefreshExpiresDays = days;
+            }
+            services.AddSingleton(jwtSettings);
             services.AddScoped<IDatabaseSeeder, DatabaseSeeder>();
 
             // Repositories
@@ -153,6 +165,7 @@ namespace beeproperties.admin.webapi.ServiceCollectionExtensions
 
             // Auth and Dashboard Handlers
             services.AddScoped<ILoginHandler, LoginHandler>()
+                    .AddScoped<IOtpLoginHandler, OtpLoginHandler>()
                     .AddScoped<IUpdateAdminProfileHandler, UpdateAdminProfileHandler>()
                     .AddScoped<IChangeAdminPasswordHandler, ChangeAdminPasswordHandler>()
                     .AddScoped<ICreateActivityHandler, CreateActivityHandler>()

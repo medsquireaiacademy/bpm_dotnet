@@ -22,5 +22,6 @@ namespace beeproperties.admin.webapi.models.Models.Query
 
     public class GetCurrentUserQuery
     {
+        public string? BearerToken { get; set; }
     }
 }

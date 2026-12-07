@@ -17,6 +17,19 @@ namespace beeproperties.admin.webapi.Handler.Command
             _service.LoginAsync(command, cancellationToken);
     }
 
+    public interface IOtpLoginHandler
+    {
+        Task<AuthResponseDto?> HandleAsync(OtpLoginCommand command, CancellationToken cancellationToken = default);
+    }
+
+    public class OtpLoginHandler : IOtpLoginHandler
+    {
+        private readonly IAuthCommandService _service;
+        public OtpLoginHandler(IAuthCommandService service) => _service = service;
+        public Task<AuthResponseDto?> HandleAsync(OtpLoginCommand command, CancellationToken cancellationToken = default) =>
+            _service.OtpLoginAsync(command, cancellationToken);
+    }
+
     public interface IUpdateAdminProfileHandler
     {
         Task<AdminUserDto?> HandleAsync(UpdateAdminProfileCommand command, CancellationToken cancellationToken = default);

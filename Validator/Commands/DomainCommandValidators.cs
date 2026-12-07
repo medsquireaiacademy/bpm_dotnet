@@ -59,8 +59,8 @@ namespace beeproperties.admin.webapi.Validator.Commands
     {
         public LoginCommandValidator()
         {
-            RuleFor(x => x.Username)
-                .NotEmpty().WithMessage("Username or email is required.");
+            RuleFor(x => x.ResolvedIdentifier)
+                .NotEmpty().WithMessage("Username, email, or phone number is required.");
 
             RuleFor(x => x.Password)
                 .NotEmpty().WithMessage("Password is required.");

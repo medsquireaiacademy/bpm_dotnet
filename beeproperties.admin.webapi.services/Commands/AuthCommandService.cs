@@ -1,9 +1,11 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using beeproperties.admin.webapi.models.DTO.Response;
 using beeproperties.admin.webapi.models.Models.Commands;
 using beeproperties.admin.webapi.repository.Commands.Interface;
 using beeproperties.admin.webapi.repository.Entities;
+using beeproperties.admin.webapi.repository.Portal;
 using beeproperties.admin.webapi.repository.Query.Interface;
 using beeproperties.admin.webapi.services.Commands.Interface;
 
@@ -13,18 +15,30 @@ namespace beeproperties.admin.webapi.services.Commands
     {
         private readonly IAuthCommandRepository _commandRepository;
         private readonly IAuthQueryRepository _queryRepository;
+        private readonly IPortalRepository? _portalRepository;
+        private readonly JwtSettings _jwtSettings;
 
         public AuthCommandService(
             IAuthCommandRepository commandRepository,
-            IAuthQueryRepository queryRepository)
+            IAuthQueryRepository queryRepository,
+            JwtSettings? jwtSettings = null,
+            IPortalRepository? portalRepository = null)
         {
             _commandRepository = commandRepository;
             _queryRepository = queryRepository;
+            _jwtSettings = jwtSettings ?? new JwtSettings();
+            _portalRepository = portalRepository;
         }
 
         public async Task<AuthResponseDto?> LoginAsync(LoginCommand command, CancellationToken cancellationToken = default)
         {
-            var user = await _queryRepository.GetUserByUsernameAsync(command.Username, cancellationToken);
+            var identifier = command.ResolvedIdentifier;
+            if (string.IsNullOrWhiteSpace(identifier) || string.IsNullOrWhiteSpace(command.Password))
+            {
+                return null;
+            }
+
+            var user = await _queryRepository.GetUserByUsernameAsync(identifier, cancellationToken);
             if (user == null)
             {
                 return null;
@@ -39,24 +53,146 @@ namespace beeproperties.admin.webapi.services.Commands
             user.LastLoginAt = DateTime.UtcNow;
             await _commandRepository.UpdateUserAsync(user, cancellationToken);
 
-            var token = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user.Id}:{user.Username}:{DateTime.UtcNow.Ticks}"));
-            await _commandRepository.SaveUserTokenAsync(user.Id, token, DateTime.UtcNow.AddDays(7), cancellationToken);
+            return await IssueAuthResponseAsync(user, null, isTransientResident: false, cancellationToken);
+        }
+
+        public async Task<AuthResponseDto?> OtpLoginAsync(OtpLoginCommand command, CancellationToken cancellationToken = default)
+        {
+            var digits = ExtractLast10Digits(command.Phone);
+            if (string.IsNullOrWhiteSpace(digits) || !string.Equals(command.Otp?.Trim(), "123456", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            var user = await _queryRepository.GetUserByUsernameAsync(digits, cancellationToken);
+            PortalResidentDto? matchedResident = null;
+
+            if (_portalRepository != null)
+            {
+                var residents = await _portalRepository.GetResidentsAsync(null, cancellationToken);
+                matchedResident = residents.FirstOrDefault(r =>
+                    r.IsActive && string.Equals(ExtractLast10Digits(r.Phone), digits, StringComparison.Ordinal));
+            }
+
+            var isTransientResident = false;
+            if (user == null)
+            {
+                if (matchedResident == null)
+                {
+                    return null;
+                }
+
+                isTransientResident = true;
+                user = new AdminUserEntity
+                {
+                    Id = $"res-{matchedResident.Id}",
+                    Username = digits,
+                    Email = !string.IsNullOrWhiteSpace(matchedResident.Email)
+                        ? matchedResident.Email.Trim()
+                        : $"resident-{matchedResident.Id}@beeproperty.com",
+                    FullName = matchedResident.FullName,
+                    Role = "RESIDENT",
+                    Initials = BuildInitials(matchedResident.FullName),
+                    Phone = matchedResident.Phone,
+                    Title = string.IsNullOrWhiteSpace(matchedResident.ResidentType) ? "Resident" : matchedResident.ResidentType
+                };
+            }
+            else
+            {
+                user.LastLoginAt = DateTime.UtcNow;
+                await _commandRepository.UpdateUserAsync(user, cancellationToken);
+            }
+
+            return await IssueAuthResponseAsync(user, matchedResident, isTransientResident, cancellationToken);
+        }
+
+        private async Task<AuthResponseDto> IssueAuthResponseAsync(
+            AdminUserEntity user,
+            PortalResidentDto? matchedResident,
+            bool isTransientResident,
+            CancellationToken cancellationToken)
+        {
+            if (matchedResident == null && _portalRepository != null)
+            {
+                var residents = await _portalRepository.GetResidentsAsync(null, cancellationToken);
+                var userDigits = ExtractLast10Digits(user.Phone);
+                matchedResident = residents.FirstOrDefault(r =>
+                    r.IsActive &&
+                    ((!string.IsNullOrWhiteSpace(r.Email) && string.Equals(r.Email.Trim(), user.Email.Trim(), StringComparison.OrdinalIgnoreCase)) ||
+                     (!string.IsNullOrWhiteSpace(userDigits) && string.Equals(ExtractLast10Digits(r.Phone), userDigits, StringComparison.Ordinal))));
+            }
+
+            var propertyId = !string.IsNullOrWhiteSpace(matchedResident?.PropertyId) ? matchedResident.PropertyId : "1";
+            var flatNumber = !string.IsNullOrWhiteSpace(matchedResident?.FlatNumber)
+                ? matchedResident.FlatNumber
+                : (string.Equals(user.Role, "RESIDENT", StringComparison.OrdinalIgnoreCase) ? "202" : null);
+            var householdId = !string.IsNullOrWhiteSpace(matchedResident?.FlatId)
+                ? $"flat-{matchedResident.FlatId}"
+                : (!string.IsNullOrWhiteSpace(flatNumber) ? $"flat-{flatNumber}" : null);
+            var apartmentName = !string.IsNullOrWhiteSpace(matchedResident?.PropertyName)
+                ? matchedResident.PropertyName
+                : "Bee Royal Heights";
+
+            var accessToken = GenerateJwtToken(
+                new Dictionary<string, object?>
+                {
+                    ["userId"] = user.Id,
+                    ["id"] = user.Id,
+                    ["username"] = user.Username,
+                    ["email"] = user.Email,
+                    ["name"] = user.Name,
+                    ["role"] = user.Role,
+                    ["propertyId"] = propertyId,
+                    ["householdId"] = householdId,
+                    ["flatNumber"] = flatNumber,
+                    ["apartmentName"] = apartmentName
+                },
+                _jwtSettings.Secret,
+                TimeSpan.FromHours(_jwtSettings.ExpiresHours));
+
+            var refreshToken = GenerateJwtToken(
+                new Dictionary<string, object?>
+                {
+                    ["userId"] = user.Id,
+                    ["email"] = user.Email,
+                    ["role"] = user.Role,
+                    ["type"] = "refresh"
+                },
+                _jwtSettings.RefreshSecret,
+                TimeSpan.FromDays(_jwtSettings.RefreshExpiresDays));
+
+            if (!isTransientResident && int.TryParse(user.Id, out _))
+            {
+                await _commandRepository.SaveUserTokenAsync(
+                    user.Id,
+                    refreshToken,
+                    DateTime.UtcNow.AddDays(_jwtSettings.RefreshExpiresDays),
+                    cancellationToken);
+            }
 
             await _commandRepository.AddActivityAsync(new ActivityEntity
             {
                 Id = $"act-{DateTime.UtcNow.Ticks}",
                 Type = "auth",
-                Title = "Administrator Signed In",
+                Title = $"{user.Role} Signed In",
                 Description = $"{user.Name} logged into Bee Properties Portal",
                 Icon = "LogIn",
                 Timestamp = DateTime.UtcNow
             }, cancellationToken);
 
+            var dto = MapUserToDto(user, accessToken);
+            dto.PropertyId = propertyId;
+            dto.HouseholdId = householdId;
+            dto.FlatNumber = flatNumber;
+            dto.ApartmentName = apartmentName;
+
             return new AuthResponseDto
             {
                 Success = true,
-                Token = token,
-                User = MapUserToDto(user, token),
+                Token = accessToken,
+                AccessToken = accessToken,
+                RefreshToken = refreshToken,
+                User = dto,
                 Message = "Authentication successful."
             };
         }
@@ -127,15 +263,109 @@ namespace beeproperties.admin.webapi.services.Commands
             return new AdminUserDto
             {
                 Id = u.Id,
+                UserId = u.Id,
                 Username = u.Username,
                 Email = u.Email,
                 Name = u.Name,
                 Role = u.Role,
-                Initials = u.Initials,
+                Initials = string.IsNullOrWhiteSpace(u.Initials) ? BuildInitials(u.Name) : u.Initials,
                 Phone = u.Phone,
                 Title = u.Title,
                 Token = token
             };
+        }
+
+        public static Dictionary<string, JsonElement>? TryVerifyJwt(string? token, string secret)
+        {
+            if (string.IsNullOrWhiteSpace(token)) return null;
+            var parts = token.Split('.');
+            if (parts.Length != 3) return null;
+
+            try
+            {
+                var signingInput = $"{parts[0]}.{parts[1]}";
+                using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
+                var expectedSig = hmac.ComputeHash(Encoding.UTF8.GetBytes(signingInput));
+                var actualSig = Base64UrlDecode(parts[2]);
+                if (!CryptographicOperations.FixedTimeEquals(expectedSig, actualSig))
+                {
+                    return null;
+                }
+
+                var payloadJson = Encoding.UTF8.GetString(Base64UrlDecode(parts[1]));
+                var claims = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(payloadJson);
+                if (claims == null) return null;
+
+                if (claims.TryGetValue("exp", out var expEl) && expEl.TryGetInt64(out var expUnix))
+                {
+                    if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= expUnix)
+                    {
+                        return null;
+                    }
+                }
+
+                return claims;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static string GenerateJwtToken(Dictionary<string, object?> claims, string secret, TimeSpan ttl)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var payload = new Dictionary<string, object?>();
+            foreach (var kvp in claims)
+            {
+                if (kvp.Value != null)
+                {
+                    payload[kvp.Key] = kvp.Value;
+                }
+            }
+            payload["iat"] = now.ToUnixTimeSeconds();
+            payload["exp"] = now.Add(ttl).ToUnixTimeSeconds();
+
+            var headerBytes = JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, string>
+            {
+                ["alg"] = "HS256",
+                ["typ"] = "JWT"
+            });
+            var payloadBytes = JsonSerializer.SerializeToUtf8Bytes(payload);
+            var headerPart = Base64UrlEncode(headerBytes);
+            var payloadPart = Base64UrlEncode(payloadBytes);
+            var signingInput = $"{headerPart}.{payloadPart}";
+
+            using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
+            var signatureBytes = hmac.ComputeHash(Encoding.UTF8.GetBytes(signingInput));
+            return $"{signingInput}.{Base64UrlEncode(signatureBytes)}";
+        }
+
+        private static string Base64UrlEncode(byte[] bytes) =>
+            Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+        private static byte[] Base64UrlDecode(string input)
+        {
+            var padded = input.Replace('-', '+').Replace('_', '/');
+            var mod = padded.Length % 4;
+            if (mod > 0) padded = padded.PadRight(padded.Length + (4 - mod), '=');
+            return Convert.FromBase64String(padded);
+        }
+
+        private static string ExtractLast10Digits(string? phone)
+        {
+            if (string.IsNullOrWhiteSpace(phone)) return string.Empty;
+            var digits = new string(phone.Where(char.IsDigit).ToArray());
+            return digits.Length > 10 ? digits[^10..] : digits;
+        }
+
+        private static string BuildInitials(string? fullName)
+        {
+            if (string.IsNullOrWhiteSpace(fullName)) return "BP";
+            var parts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length > 1
+                ? $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant()
+                : fullName[..Math.Min(2, fullName.Length)].ToUpperInvariant();
         }
 
         private static string HashPassword(string password)

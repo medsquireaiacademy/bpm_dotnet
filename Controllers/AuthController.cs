@@ -28,6 +28,22 @@ namespace beeproperties.admin.webapi.Controllers
             return Ok(new SuccessResponse<AuthResponseDto>(response, "Login successful."));
         }
 
+        [HttpPost("otp-login")]
+        [ProducesResponseType(typeof(SuccessResponse<AuthResponseDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(SuccessResponse), StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> OtpLogin(
+            [FromBody] OtpLoginCommand command,
+            [FromServices] IOtpLoginHandler handler,
+            CancellationToken cancellationToken = default)
+        {
+            var response = await handler.HandleAsync(command, cancellationToken);
+            if (response == null || !response.Success)
+            {
+                return Unauthorized(new SuccessResponse("Invalid phone number or OTP.", StatusCodes.Status401Unauthorized) { Success = false });
+            }
+            return Ok(new SuccessResponse<AuthResponseDto>(response, "OTP login successful."));
+        }
+
         [HttpGet("me")]
         [ProducesResponseType(typeof(SuccessResponse<AdminUserDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(SuccessResponse), StatusCodes.Status404NotFound)]
@@ -35,10 +51,15 @@ namespace beeproperties.admin.webapi.Controllers
             [FromServices] IGetCurrentUserHandler handler,
             CancellationToken cancellationToken = default)
         {
-            var user = await handler.HandleAsync(new GetCurrentUserQuery(), cancellationToken);
+            var authHeader = Request.Headers.Authorization.FirstOrDefault();
+            var bearerToken = !string.IsNullOrWhiteSpace(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                ? authHeader["Bearer ".Length..].Trim()
+                : null;
+
+            var user = await handler.HandleAsync(new GetCurrentUserQuery { BearerToken = bearerToken }, cancellationToken);
             if (user == null)
             {
-                return NotFound(new SuccessResponse("Current admin user not found.", StatusCodes.Status404NotFound) { Success = false });
+                return NotFound(new SuccessResponse("Current user not found or session expired.", StatusCodes.Status404NotFound) { Success = false });
             }
             return Ok(new SuccessResponse<AdminUserDto>(user, "Profile retrieved successfully."));
         }

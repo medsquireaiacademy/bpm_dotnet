@@ -61,6 +61,7 @@ namespace beeproperties.admin.webapi.services.Commands.Interface
     public interface IAuthCommandService
     {
         Task<AuthResponseDto?> LoginAsync(LoginCommand command, CancellationToken cancellationToken = default);
+        Task<AuthResponseDto?> OtpLoginAsync(OtpLoginCommand command, CancellationToken cancellationToken = default);
         Task<AdminUserDto?> UpdateProfileAsync(UpdateAdminProfileCommand command, CancellationToken cancellationToken = default);
         Task<bool> ChangePasswordAsync(ChangeAdminPasswordCommand command, CancellationToken cancellationToken = default);
         Task<ActivityDto> CreateActivityAsync(CreateActivityCommand command, CancellationToken cancellationToken = default);

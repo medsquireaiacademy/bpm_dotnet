@@ -3,6 +3,7 @@ namespace beeproperties.admin.webapi.models.DTO.Response
     public class AdminUserDto
     {
         public string Id { get; set; } = string.Empty;
+        public string UserId { get; set; } = string.Empty;
         public string Username { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
@@ -10,6 +11,10 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public string Initials { get; set; } = "SJ";
         public string Phone { get; set; } = string.Empty;
         public string Title { get; set; } = string.Empty;
+        public string PropertyId { get; set; } = "1";
+        public string? HouseholdId { get; set; }
+        public string? FlatNumber { get; set; }
+        public string? ApartmentName { get; set; }
         public string? Token { get; set; }
     }
 
@@ -17,6 +22,8 @@ namespace beeproperties.admin.webapi.models.DTO.Response
     {
         public bool Success { get; set; } = true;
         public string Token { get; set; } = string.Empty;
+        public string AccessToken { get; set; } = string.Empty;
+        public string? RefreshToken { get; set; }
         public AdminUserDto User { get; set; } = new();
         public string Message { get; set; } = "Authentication successful.";
     }
