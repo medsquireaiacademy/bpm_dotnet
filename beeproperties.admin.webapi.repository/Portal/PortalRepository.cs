@@ -194,6 +194,7 @@ namespace beeproperties.admin.webapi.repository.Portal
         Task<List<PortalGovernanceMemberEntity>> GetGovernanceMembersAsync(string? agencyId, CancellationToken ct = default);
         Task<PortalGovernanceMemberEntity> SaveGovernanceMemberAsync(PortalGovernanceMemberEntity member, CancellationToken ct = default);
         Task<bool> DeleteGovernanceMemberAsync(string id, CancellationToken ct = default);
+        Task<List<PortalGovernanceMemberEntity>> GetAuthUsersAsync(CancellationToken ct = default);
     }
 
     public class PortalRepository : IPortalRepository
@@ -483,6 +484,25 @@ namespace beeproperties.admin.webapi.repository.Portal
             var affected = await conn.ExecuteScalarAsync<int>(
                 new CommandDefinition("[Agency].[usp_DeleteGovernanceMember]", new { IdOrKey = id }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
             return affected > 0;
+        }
+
+        public async Task<List<PortalGovernanceMemberEntity>> GetAuthUsersAsync(CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            const string sql = @"
+                SELECT
+                    CAST(Id AS NVARCHAR(50)) AS Id,
+                    COALESCE(NULLIF(FullName, ''), Username) AS Name,
+                    COALESCE(NULLIF(Title, ''), Role) AS Role,
+                    Email,
+                    Phone,
+                    Role AS Level,
+                    CASE WHEN IsActive = 1 THEN 'Active' ELSE 'Inactive' END AS Status
+                FROM Auth.Users
+                WHERE IsDeleted = 0 AND IsActive = 1
+                ORDER BY Id ASC;";
+            var rows = await conn.QueryAsync<PortalGovernanceMemberEntity>(new CommandDefinition(sql, cancellationToken: ct));
+            return rows.ToList();
         }
     }
 }

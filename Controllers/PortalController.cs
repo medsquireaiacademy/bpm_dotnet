@@ -276,5 +276,12 @@ namespace beeproperties.admin.webapi.Controllers
             var ok = await _portalRepository.DeleteGovernanceMemberAsync(memberId, ct);
             return ok ? Ok(new SuccessResponse("Governance member removed.")) : NotFound(new SuccessResponse("Governance member not found.", 404) { Success = false });
         }
+
+        [HttpGet("Portal/users")]
+        public async Task<IActionResult> GetPortalUsers(CancellationToken ct = default)
+        {
+            var data = await _portalRepository.GetAuthUsersAsync(ct);
+            return Ok(new SuccessResponse<List<PortalGovernanceMemberEntity>>(data, "Portal users retrieved."));
+        }
     }
 }
