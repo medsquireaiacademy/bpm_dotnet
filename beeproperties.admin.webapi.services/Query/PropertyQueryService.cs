@@ -63,7 +63,9 @@ namespace beeproperties.admin.webapi.services.Query
 
         public async Task<PropertySummaryDto> GetPropertySummaryAsync(GetPropertySummaryQuery query, CancellationToken cancellationToken = default)
         {
-            var entities = await _queryRepository.GetAllAsync(cancellationToken);
+            var entities = (await _queryRepository.GetAllAsync(cancellationToken))
+                .Where(p => !p.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase))
+                .ToList();
             if (!string.IsNullOrWhiteSpace(query.PropertyId))
             {
                 entities = entities.Where(p => p.Id.Equals(query.PropertyId, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -188,6 +190,14 @@ namespace beeproperties.admin.webapi.services.Query
                 State = p.State,
                 Zip = p.Zip,
                 Country = p.Country,
+                Latitude = p.Latitude,
+                Longitude = p.Longitude,
+                LandArea = p.LandAreaValue.HasValue && !string.IsNullOrWhiteSpace(p.LandAreaUnit)
+                    ? $"{p.LandAreaValue.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} {p.LandAreaUnit}"
+                    : p.LandArea,
+                LandAreaValue = p.LandAreaValue,
+                LandAreaUnit = p.LandAreaUnit,
+                HasMultipleApartments = p.HasMultipleApartments,
                 Image = p.Image,
                 BuiltYear = p.BuiltYear,
                 TotalBlocks = p.Blocks.Count,

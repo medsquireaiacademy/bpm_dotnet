@@ -14,6 +14,12 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public string State { get; set; } = string.Empty;
         public string Zip { get; set; } = string.Empty;
         public string Country { get; set; } = "India";
+        public decimal? Latitude { get; set; }
+        public decimal? Longitude { get; set; }
+        public string LandArea { get; set; } = string.Empty;
+        public decimal? LandAreaValue { get; set; }
+        public string LandAreaUnit { get; set; } = string.Empty;
+        public bool HasMultipleApartments { get; set; }
         public string Image { get; set; } = string.Empty;
         public int BuiltYear { get; set; }
         public int TotalBlocks { get; set; }
@@ -28,7 +34,6 @@ namespace beeproperties.admin.webapi.models.DTO.Response
 
     public class PropertyDetailResponse : PropertyResponse
     {
-        public string LandArea { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string RegistrationNumber { get; set; } = string.Empty;
         public string PropertyManager { get; set; } = string.Empty;
@@ -42,14 +47,25 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public string ArchitecturalStyle { get; set; } = string.Empty;
         public List<string> AdditionalImages { get; set; } = new();
         public List<string> Features { get; set; } = new();
+        public List<PropertyApartmentDto> Apartments { get; set; } = new();
         public List<PropertyBlockDetailDto> Blocks { get; set; } = new();
         public List<PropertyDocumentDto> Documents { get; set; } = new();
         public RwaDetailResponseDto? Rwa { get; set; }
     }
 
+    public class PropertyApartmentDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+    }
+
     public class PropertyBlockDetailDto
     {
         public string Id { get; set; } = string.Empty;
+        public string? ApartmentId { get; set; }
+        public string? ApartmentCode { get; set; }
         public string Code { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string Wing { get; set; } = string.Empty;

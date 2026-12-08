@@ -23,7 +23,7 @@ namespace beeproperties.admin.webapi.Controllers
             var response = await handler.HandleAsync(command, cancellationToken);
             if (response == null || !response.Success)
             {
-                return Unauthorized(new SuccessResponse("Invalid username or password.", StatusCodes.Status401Unauthorized) { Success = false });
+                return Unauthorized(new SuccessResponse("Invalid email/mobile number or password.", StatusCodes.Status401Unauthorized) { Success = false });
             }
             return Ok(new SuccessResponse<AuthResponseDto>(response, "Login successful."));
         }
@@ -71,6 +71,11 @@ namespace beeproperties.admin.webapi.Controllers
             [FromServices] IUpdateAdminProfileHandler handler,
             CancellationToken cancellationToken = default)
         {
+            var authHeader = Request.Headers.Authorization.FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                command.BearerToken = authHeader["Bearer ".Length..].Trim();
+            }
             var updated = await handler.HandleAsync(command, cancellationToken);
             if (updated == null)
             {
@@ -87,6 +92,11 @@ namespace beeproperties.admin.webapi.Controllers
             [FromServices] IChangeAdminPasswordHandler handler,
             CancellationToken cancellationToken = default)
         {
+            var authHeader = Request.Headers.Authorization.FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            {
+                command.BearerToken = authHeader["Bearer ".Length..].Trim();
+            }
             var success = await handler.HandleAsync(command, cancellationToken);
             if (!success)
             {

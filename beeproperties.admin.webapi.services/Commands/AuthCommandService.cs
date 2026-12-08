@@ -33,19 +33,18 @@ namespace beeproperties.admin.webapi.services.Commands
         public async Task<AuthResponseDto?> LoginAsync(LoginCommand command, CancellationToken cancellationToken = default)
         {
             var identifier = command.ResolvedIdentifier;
-            if (string.IsNullOrWhiteSpace(identifier) || string.IsNullOrWhiteSpace(command.Password))
+            if (string.IsNullOrWhiteSpace(identifier) || string.IsNullOrEmpty(command.Password))
             {
                 return null;
             }
 
-            var user = await _queryRepository.GetUserByUsernameAsync(identifier, cancellationToken);
+            var user = await _queryRepository.GetUserByEmailOrPhoneAsync(identifier, cancellationToken);
             if (user == null)
             {
                 return null;
             }
 
-            var inputHash = HashPassword(command.Password);
-            if (!string.Equals(user.PasswordHash, inputHash, StringComparison.OrdinalIgnoreCase))
+            if (!VerifyPassword(command.Password, user))
             {
                 return null;
             }
@@ -175,10 +174,33 @@ namespace beeproperties.admin.webapi.services.Commands
             };
         }
 
+        private async Task<AdminUserEntity?> ResolveUserForSessionAsync(string? bearerToken, CancellationToken cancellationToken)
+        {
+            if (!string.IsNullOrWhiteSpace(bearerToken))
+            {
+                var claims = TryVerifyJwt(bearerToken, _jwtSettings.Secret);
+                if (claims != null)
+                {
+                    if (claims.TryGetValue("userId", out var uidEl) && uidEl.ValueKind == JsonValueKind.String)
+                    {
+                        var byId = await _queryRepository.GetUserByIdAsync(uidEl.GetString()!, cancellationToken);
+                        if (byId != null) return byId;
+                    }
+                    if (claims.TryGetValue("email", out var emailEl) && emailEl.ValueKind == JsonValueKind.String)
+                    {
+                        var byEmail = await _queryRepository.GetUserByUsernameAsync(emailEl.GetString()!, cancellationToken);
+                        if (byEmail != null) return byEmail;
+                    }
+                }
+            }
+
+            return await _queryRepository.GetUserByUsernameAsync("admin", cancellationToken) ??
+                   await _queryRepository.GetUserByIdAsync("usr-admin-01", cancellationToken);
+        }
+
         public async Task<AdminUserDto?> UpdateProfileAsync(UpdateAdminProfileCommand command, CancellationToken cancellationToken = default)
         {
-            var user = await _queryRepository.GetUserByUsernameAsync("admin", cancellationToken) ??
-                       await _queryRepository.GetUserByIdAsync("usr-admin-01", cancellationToken);
+            var user = await ResolveUserForSessionAsync(command.BearerToken, cancellationToken);
             if (user == null) return null;
 
             user.Name = command.Name.Trim();
@@ -195,12 +217,10 @@ namespace beeproperties.admin.webapi.services.Commands
 
         public async Task<bool> ChangePasswordAsync(ChangeAdminPasswordCommand command, CancellationToken cancellationToken = default)
         {
-            var user = await _queryRepository.GetUserByUsernameAsync("admin", cancellationToken) ??
-                       await _queryRepository.GetUserByIdAsync("usr-admin-01", cancellationToken);
+            var user = await ResolveUserForSessionAsync(command.BearerToken, cancellationToken);
             if (user == null) return false;
 
-            var currentHash = HashPassword(command.CurrentPassword);
-            if (!string.Equals(user.PasswordHash, currentHash, StringComparison.OrdinalIgnoreCase) && command.CurrentPassword != "admin123")
+            if (!VerifyPassword(command.CurrentPassword, user))
             {
                 return false;
             }
@@ -344,6 +364,45 @@ namespace beeproperties.admin.webapi.services.Commands
             return parts.Length > 1
                 ? $"{parts[0][0]}{parts[1][0]}".ToUpperInvariant()
                 : fullName[..Math.Min(2, fullName.Length)].ToUpperInvariant();
+        }
+
+        private static bool VerifyPassword(string plainPassword, AdminUserEntity user)
+        {
+            if (string.IsNullOrEmpty(plainPassword) || string.IsNullOrWhiteSpace(user.PasswordHash))
+            {
+                return false;
+            }
+
+            var stored = user.PasswordHash.Trim();
+
+            if (stored.StartsWith("$sha256$", StringComparison.OrdinalIgnoreCase))
+            {
+                var parts = stored.Split('$', StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length == 3)
+                {
+                    var expectedHex = HashPassword($"{parts[1]}:{plainPassword}");
+                    return string.Equals(parts[2], expectedHex, StringComparison.OrdinalIgnoreCase);
+                }
+            }
+
+            var plainHash = HashPassword(plainPassword);
+            if (string.Equals(stored, plainHash, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (!string.IsNullOrWhiteSpace(user.Salt) && !string.Equals(user.Salt, "default_salt", StringComparison.OrdinalIgnoreCase))
+            {
+                var saltedColonHash = HashPassword($"{user.Salt}:{plainPassword}");
+                var saltedConcatHash = HashPassword($"{plainPassword}{user.Salt}");
+                if (string.Equals(stored, saltedColonHash, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(stored, saltedConcatHash, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static string HashPassword(string password)

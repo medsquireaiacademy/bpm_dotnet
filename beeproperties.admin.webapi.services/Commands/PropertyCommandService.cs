@@ -20,22 +20,33 @@ namespace beeproperties.admin.webapi.services.Commands
             _queryRepository = queryRepository;
         }
 
+        private static string FormatLandArea(decimal? value, string? unit, string? fallback)
+        {
+            if (value.HasValue && !string.IsNullOrWhiteSpace(unit))
+            {
+                return $"{value.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} {unit.Trim()}";
+            }
+            return fallback ?? string.Empty;
+        }
+
         public async Task<PropertyDetailResponse> CreatePropertyAsync(CreatePropertyCommand command, CancellationToken cancellationToken = default)
         {
+            var isDraft = string.Equals(command.Status?.Trim(), "Draft", StringComparison.OrdinalIgnoreCase);
+            var formattedArea = FormatLandArea(command.LandAreaValue, command.LandAreaUnit, command.LandArea);
             var entity = new PropertyEntity
             {
                 Id = string.IsNullOrWhiteSpace(command.Id) ? $"apt-{DateTime.UtcNow.Ticks}" : command.Id.Trim(),
-                Code = command.Code ?? $"PROP-{DateTime.UtcNow:yyyyMMdd}",
-                Name = command.Name.Trim(),
+                Code = !string.IsNullOrWhiteSpace(command.Code) ? command.Code.Trim() : (isDraft ? $"DFT-{DateTime.UtcNow:HHmmss}" : $"PROP-{DateTime.UtcNow:yyyyMMdd}"),
+                Name = (command.Name ?? string.Empty).Trim(),
                 Tagline = command.Tagline ?? string.Empty,
-                PropertyType = command.PropertyType,
-                Status = command.Status,
-                Address = command.Address.Trim(),
+                PropertyType = command.PropertyType ?? string.Empty,
+                Status = string.IsNullOrWhiteSpace(command.Status) ? "Active - Optimal" : command.Status.Trim(),
+                Address = (command.Address ?? string.Empty).Trim(),
                 Address2 = command.Address2 ?? string.Empty,
-                City = command.City.Trim(),
-                State = command.State.Trim(),
-                Zip = command.Zip.Trim(),
-                Country = command.Country.Trim(),
+                City = (command.City ?? string.Empty).Trim(),
+                State = (command.State ?? string.Empty).Trim(),
+                Zip = (command.Zip ?? string.Empty).Trim(),
+                Country = (command.Country ?? string.Empty).Trim(),
                 MapLink = command.MapLink ?? string.Empty,
                 Latitude = command.Latitude,
                 Longitude = command.Longitude,
@@ -43,13 +54,17 @@ namespace beeproperties.admin.webapi.services.Commands
                 AdditionalImages = command.AdditionalImages ?? new List<string>(),
                 BuiltYear = command.BuiltYear,
                 RegistrationNumber = command.RegistrationNumber ?? string.Empty,
-                LandArea = command.LandArea ?? string.Empty,
+                LandArea = formattedArea,
+                LandAreaValue = command.LandAreaValue,
+                LandAreaUnit = (command.LandAreaUnit ?? string.Empty).Trim(),
+                HasMultipleApartments = command.HasMultipleApartments,
                 Description = command.Description ?? string.Empty,
                 PropertyManager = command.PropertyManager ?? string.Empty,
                 PropertyManagerContact = command.PropertyManagerContact ?? string.Empty,
                 EmergencyContact = command.EmergencyContact ?? string.Empty,
                 InternalNotes = command.InternalNotes ?? string.Empty,
                 RwaStatus = command.RwaStatus ?? "Not Registered",
+                Apartments = (command.Apartments ?? new List<PropertyApartmentDto>()).Select(MapApartmentDtoToEntity).ToList(),
                 Blocks = (command.Blocks ?? new List<PropertyBlockDetailDto>()).Select(MapBlockDtoToEntity).ToList(),
                 Documents = (command.Documents ?? new List<PropertyDocumentDto>()).Select(MapDocumentDtoToEntity).ToList()
             };
@@ -63,31 +78,37 @@ namespace beeproperties.admin.webapi.services.Commands
             var existing = await _queryRepository.GetByIdAsync(command.Id, cancellationToken);
             if (existing == null) return null;
 
-            existing.Name = command.Name.Trim();
-            if (command.Code != null) existing.Code = command.Code;
+            existing.Name = (command.Name ?? string.Empty).Trim();
+            if (command.Code != null) existing.Code = command.Code.Trim();
             if (command.Tagline != null) existing.Tagline = command.Tagline;
-            existing.PropertyType = command.PropertyType;
-            existing.Status = command.Status;
-            existing.Address = command.Address.Trim();
+            existing.PropertyType = command.PropertyType ?? string.Empty;
+            existing.Status = command.Status ?? existing.Status;
+            existing.Address = (command.Address ?? string.Empty).Trim();
             if (command.Address2 != null) existing.Address2 = command.Address2;
-            existing.City = command.City.Trim();
-            existing.State = command.State.Trim();
-            existing.Zip = command.Zip.Trim();
-            existing.Country = command.Country.Trim();
+            existing.City = (command.City ?? string.Empty).Trim();
+            existing.State = (command.State ?? string.Empty).Trim();
+            existing.Zip = (command.Zip ?? string.Empty).Trim();
+            existing.Country = (command.Country ?? string.Empty).Trim();
             if (command.MapLink != null) existing.MapLink = command.MapLink;
-            if (command.Latitude.HasValue) existing.Latitude = command.Latitude;
-            if (command.Longitude.HasValue) existing.Longitude = command.Longitude;
-            if (!string.IsNullOrEmpty(command.Image)) existing.Image = command.Image;
+            existing.Latitude = command.Latitude;
+            existing.Longitude = command.Longitude;
+            if (command.Image != null) existing.Image = command.Image;
             if (command.AdditionalImages != null) existing.AdditionalImages = command.AdditionalImages;
             existing.BuiltYear = command.BuiltYear;
             if (command.RegistrationNumber != null) existing.RegistrationNumber = command.RegistrationNumber;
-            if (command.LandArea != null) existing.LandArea = command.LandArea;
+            existing.LandAreaValue = command.LandAreaValue;
+            existing.LandAreaUnit = (command.LandAreaUnit ?? string.Empty).Trim();
+            existing.LandArea = FormatLandArea(command.LandAreaValue, command.LandAreaUnit, command.LandArea);
+            existing.HasMultipleApartments = command.HasMultipleApartments;
             if (command.Description != null) existing.Description = command.Description;
             if (command.PropertyManager != null) existing.PropertyManager = command.PropertyManager;
             if (command.PropertyManagerContact != null) existing.PropertyManagerContact = command.PropertyManagerContact;
             if (command.EmergencyContact != null) existing.EmergencyContact = command.EmergencyContact;
             if (command.InternalNotes != null) existing.InternalNotes = command.InternalNotes;
             if (command.RwaStatus != null) existing.RwaStatus = command.RwaStatus;
+            if (command.Apartments != null) existing.Apartments = command.Apartments.Select(MapApartmentDtoToEntity).ToList();
+            if (command.Blocks != null) existing.Blocks = command.Blocks.Select(MapBlockDtoToEntity).ToList();
+            if (command.Documents != null) existing.Documents = command.Documents.Select(MapDocumentDtoToEntity).ToList();
 
             var updated = await _commandRepository.UpdatePropertyAsync(existing, cancellationToken);
             return updated == null ? null : MapToDetailResponse(updated);
@@ -515,7 +536,12 @@ namespace beeproperties.admin.webapi.services.Commands
                 VacantFlats = p.Blocks.Sum(b => b.VacantFlats),
                 ActiveMaintenance = p.Blocks.Sum(b => b.ActiveMaintenance),
                 RwaStatus = p.RwaStatus,
-                LandArea = p.LandArea,
+                Latitude = p.Latitude,
+                Longitude = p.Longitude,
+                LandArea = FormatLandArea(p.LandAreaValue, p.LandAreaUnit, p.LandArea),
+                LandAreaValue = p.LandAreaValue,
+                LandAreaUnit = p.LandAreaUnit,
+                HasMultipleApartments = p.HasMultipleApartments,
                 Description = p.Description,
                 RegistrationNumber = p.RegistrationNumber,
                 PropertyManager = p.PropertyManager,
@@ -529,9 +555,21 @@ namespace beeproperties.admin.webapi.services.Commands
                 ArchitecturalStyle = p.ArchitecturalStyle,
                 AdditionalImages = p.AdditionalImages ?? new List<string>(),
                 Features = p.Features ?? new List<string>(),
+                Apartments = p.Apartments.Select(MapApartmentEntityToDto).ToList(),
                 Blocks = p.Blocks.Select(MapBlockEntityToDto).ToList(),
                 Documents = p.Documents.Select(MapDocumentEntityToDto).ToList(),
                 Rwa = p.Rwa == null ? null : MapRwaEntityToDto(p.Rwa)
+            };
+        }
+
+        public static PropertyApartmentDto MapApartmentEntityToDto(PropertyApartmentEntity a)
+        {
+            return new PropertyApartmentDto
+            {
+                Id = a.Id,
+                Code = a.Code,
+                Name = a.Name,
+                Description = a.Description
             };
         }
 
@@ -540,6 +578,8 @@ namespace beeproperties.admin.webapi.services.Commands
             return new PropertyBlockDetailDto
             {
                 Id = b.Id,
+                ApartmentId = b.ApartmentId,
+                ApartmentCode = b.ApartmentCode,
                 Code = b.Code,
                 Name = b.Name,
                 Wing = b.Wing,
@@ -635,11 +675,24 @@ namespace beeproperties.admin.webapi.services.Commands
             };
         }
 
+        private static PropertyApartmentEntity MapApartmentDtoToEntity(PropertyApartmentDto a)
+        {
+            return new PropertyApartmentEntity
+            {
+                Id = string.IsNullOrWhiteSpace(a.Id) ? $"aptg-{DateTime.UtcNow.Ticks}" : a.Id,
+                Code = string.IsNullOrWhiteSpace(a.Code) ? $"APT-{DateTime.UtcNow.Ticks % 10000}" : a.Code,
+                Name = (a.Name ?? string.Empty).Trim(),
+                Description = a.Description ?? string.Empty
+            };
+        }
+
         private static PropertyBlockEntity MapBlockDtoToEntity(PropertyBlockDetailDto b)
         {
             return new PropertyBlockEntity
             {
                 Id = string.IsNullOrWhiteSpace(b.Id) ? $"blk-{DateTime.UtcNow.Ticks}" : b.Id,
+                ApartmentId = b.ApartmentId,
+                ApartmentCode = b.ApartmentCode,
                 Code = b.Code,
                 Name = b.Name,
                 Wing = b.Wing,

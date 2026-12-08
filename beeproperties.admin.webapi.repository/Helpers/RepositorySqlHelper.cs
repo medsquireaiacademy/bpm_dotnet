@@ -108,6 +108,7 @@ namespace beeproperties.admin.webapi.repository.Helpers
             var docRows = (await multi.ReadAsync<PropertyDocRow>()).ToList();
             var rwaRows = (await multi.ReadAsync<RwaRow>()).ToList();
             var rwaMemberRows = (await multi.ReadAsync<RwaMemberRow>()).ToList();
+            var aptRows = (await multi.ReadAsync<PropertyApartmentRow>()).ToList();
 
             var flatsByFloor = flatRows
                 .GroupBy(f => f.FloorDbId)
@@ -144,6 +145,8 @@ namespace beeproperties.admin.webapi.repository.Helpers
                     };
                 }).ToList());
 
+            var aptById = aptRows.ToDictionary(a => a.DbId, a => a);
+
             var blocksByProp = blockRows
                 .GroupBy(b => b.PropertyDbId)
                 .ToDictionary(g => g.Key, g => g.Select(b =>
@@ -151,9 +154,16 @@ namespace beeproperties.admin.webapi.repository.Helpers
                     var floors = floorsByBlock.TryGetValue(b.DbId, out var fls) ? fls : new List<PropertyFloorEntity>();
                     var flatsCount = floors.Sum(x => x.TotalFlats);
                     var occ = floors.Sum(x => x.OccupiedFlats);
+                    string? aptCode = null;
+                    if (b.ApartmentDbId.HasValue && aptById.TryGetValue(b.ApartmentDbId.Value, out var matchedApt))
+                    {
+                        aptCode = matchedApt.Code;
+                    }
                     return new PropertyBlockEntity
                     {
                         Id = b.Id,
+                        ApartmentId = b.ApartmentId,
+                        ApartmentCode = aptCode,
                         Code = b.Code,
                         Name = b.Name,
                         Wing = b.Wing,
@@ -221,10 +231,21 @@ namespace beeproperties.admin.webapi.repository.Helpers
                 };
             });
 
+            var aptsByProp = aptRows
+                .GroupBy(a => a.PropertyDbId)
+                .ToDictionary(g => g.Key, g => g.Select(a => new PropertyApartmentEntity
+                {
+                    Id = a.Id,
+                    Code = a.Code,
+                    Name = a.Name,
+                    Description = a.Description
+                }).ToList());
+
             return propRows.Select(p =>
             {
                 var blocks = blocksByProp.TryGetValue(p.DbId, out var blks) ? blks : new List<PropertyBlockEntity>();
                 var docs = docsByProp.TryGetValue(p.DbId, out var dcs) ? dcs : new List<PropertyDocumentEntity>();
+                var apts = aptsByProp.TryGetValue(p.DbId, out var apList) ? apList : new List<PropertyApartmentEntity>();
                 rwaByProp.TryGetValue(p.DbId, out var rwa);
 
                 var totalFlats = blocks.Sum(b => b.FlatsCount);
@@ -252,6 +273,9 @@ namespace beeproperties.admin.webapi.repository.Helpers
                     BuiltYear = p.BuiltYear,
                     RegistrationNumber = p.RegistrationNumber,
                     LandArea = p.LandArea,
+                    LandAreaValue = p.LandAreaValue,
+                    LandAreaUnit = p.LandAreaUnit,
+                    HasMultipleApartments = p.HasMultipleApartments,
                     Description = p.Description,
                     PropertyManager = p.PropertyManager,
                     PropertyManagerContact = p.PropertyManagerContact,
@@ -262,6 +286,7 @@ namespace beeproperties.admin.webapi.repository.Helpers
                     BadgeColor = p.BadgeColor,
                     ArchitecturalStyle = p.ArchitecturalStyle,
                     Features = DeserializeList<string>(p.FeaturesJson),
+                    Apartments = apts,
                     Blocks = blocks,
                     Documents = docs,
                     Rwa = rwa,
@@ -609,6 +634,9 @@ namespace beeproperties.admin.webapi.repository.Helpers
             public int BuiltYear { get; set; }
             public string RegistrationNumber { get; set; } = string.Empty;
             public string LandArea { get; set; } = string.Empty;
+            public decimal? LandAreaValue { get; set; }
+            public string LandAreaUnit { get; set; } = string.Empty;
+            public bool HasMultipleApartments { get; set; }
             public string Description { get; set; } = string.Empty;
             public string PropertyManager { get; set; } = string.Empty;
             public string PropertyManagerContact { get; set; } = string.Empty;
@@ -630,6 +658,8 @@ namespace beeproperties.admin.webapi.repository.Helpers
             public string Id { get; set; } = string.Empty;
             public int DbId { get; set; }
             public int PropertyDbId { get; set; }
+            public string? ApartmentId { get; set; }
+            public int? ApartmentDbId { get; set; }
             public string Code { get; set; } = string.Empty;
             public string Name { get; set; } = string.Empty;
             public string Wing { get; set; } = string.Empty;
@@ -638,6 +668,16 @@ namespace beeproperties.admin.webapi.repository.Helpers
             public string Security { get; set; } = string.Empty;
             public string Status { get; set; } = string.Empty;
             public int ActiveMaintenance { get; set; }
+        }
+
+        private sealed class PropertyApartmentRow
+        {
+            public string Id { get; set; } = string.Empty;
+            public int DbId { get; set; }
+            public int PropertyDbId { get; set; }
+            public string Code { get; set; } = string.Empty;
+            public string Name { get; set; } = string.Empty;
+            public string Description { get; set; } = string.Empty;
         }
 
         private sealed class FloorRow

@@ -7,18 +7,27 @@ namespace beeproperties.admin.webapi.Validator.Commands
     {
         public CreatePropertyCommandValidator()
         {
-            RuleFor(x => x.Name)
-                .NotEmpty().WithMessage("Property name is required.")
-                .MaximumLength(200).WithMessage("Property name cannot exceed 200 characters.");
+            When(x => !string.Equals(x.Status?.Trim(), "Draft", StringComparison.OrdinalIgnoreCase), () =>
+            {
+                RuleFor(x => x.Name)
+                    .NotEmpty().WithMessage("Property name is required.")
+                    .MaximumLength(200).WithMessage("Property name cannot exceed 200 characters.");
 
-            RuleFor(x => x.Address)
-                .NotEmpty().WithMessage("Address is required.");
+                RuleFor(x => x.Address)
+                    .NotEmpty().WithMessage("Address is required.");
 
-            RuleFor(x => x.City)
-                .NotEmpty().WithMessage("City is required.");
+                RuleFor(x => x.City)
+                    .NotEmpty().WithMessage("City is required.");
 
-            RuleFor(x => x.State)
-                .NotEmpty().WithMessage("State is required.");
+                RuleFor(x => x.State)
+                    .NotEmpty().WithMessage("State is required.");
+            });
+
+            When(x => string.Equals(x.Status?.Trim(), "Draft", StringComparison.OrdinalIgnoreCase), () =>
+            {
+                RuleFor(x => x.Name)
+                    .MaximumLength(200).WithMessage("Property name cannot exceed 200 characters.");
+            });
         }
     }
 
@@ -29,8 +38,12 @@ namespace beeproperties.admin.webapi.Validator.Commands
             RuleFor(x => x.Id)
                 .NotEmpty().WithMessage("Property ID is required.");
 
-            RuleFor(x => x.Name)
-                .NotEmpty().WithMessage("Property name is required.");
+            When(x => !string.Equals(x.Status?.Trim(), "Draft", StringComparison.OrdinalIgnoreCase), () =>
+            {
+                RuleFor(x => x.Name)
+                    .NotEmpty().WithMessage("Property name is required.")
+                    .MaximumLength(200).WithMessage("Property name cannot exceed 200 characters.");
+            });
         }
     }
 

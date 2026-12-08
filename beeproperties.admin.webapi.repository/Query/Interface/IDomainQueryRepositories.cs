@@ -34,6 +34,7 @@ namespace beeproperties.admin.webapi.repository.Query.Interface
 
     public interface IAuthQueryRepository
     {
+        Task<AdminUserEntity?> GetUserByEmailOrPhoneAsync(string identifier, CancellationToken cancellationToken = default);
         Task<AdminUserEntity?> GetUserByUsernameAsync(string username, CancellationToken cancellationToken = default);
         Task<AdminUserEntity?> GetUserByIdAsync(string id, CancellationToken cancellationToken = default);
         Task<List<ActivityEntity>> GetRecentActivitiesAsync(int limit = 10, string? type = null, CancellationToken cancellationToken = default);

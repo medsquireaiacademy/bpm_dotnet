@@ -22,6 +22,9 @@ namespace beeproperties.admin.webapi.repository.Entities
         public int BuiltYear { get; set; }
         public string RegistrationNumber { get; set; } = string.Empty;
         public string LandArea { get; set; } = string.Empty;
+        public decimal? LandAreaValue { get; set; }
+        public string LandAreaUnit { get; set; } = string.Empty;
+        public bool HasMultipleApartments { get; set; } = false;
         public string Description { get; set; } = string.Empty;
         public string PropertyManager { get; set; } = string.Empty;
         public string PropertyManagerContact { get; set; } = string.Empty;
@@ -40,6 +43,7 @@ namespace beeproperties.admin.webapi.repository.Entities
         public int ActiveMaintenance { get; set; }
         public string RwaStatus { get; set; } = "Not Registered";
         public PropertyRwaEntity? Rwa { get; set; }
+        public List<PropertyApartmentEntity> Apartments { get; set; } = new();
         public List<PropertyBlockEntity> Blocks { get; set; } = new();
         public List<PropertyDocumentEntity> Documents { get; set; } = new();
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -47,9 +51,19 @@ namespace beeproperties.admin.webapi.repository.Entities
         public bool IsDeleted { get; set; } = false;
     }
 
+    public class PropertyApartmentEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+    }
+
     public class PropertyBlockEntity
     {
         public string Id { get; set; } = string.Empty;
+        public string? ApartmentId { get; set; }
+        public string? ApartmentCode { get; set; }
         public string Code { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string Wing { get; set; } = string.Empty;

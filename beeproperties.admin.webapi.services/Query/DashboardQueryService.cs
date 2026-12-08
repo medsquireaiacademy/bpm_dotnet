@@ -23,8 +23,12 @@ namespace beeproperties.admin.webapi.services.Query
 
         public async Task<DashboardMetricsDto> GetDashboardMetricsAsync(GetDashboardMetricsQuery query, CancellationToken cancellationToken = default)
         {
-            var properties = await _propertyRepository.GetAllAsync(cancellationToken);
-            var agencies = await _agencyRepository.GetAllAsync(cancellationToken);
+            var properties = (await _propertyRepository.GetAllAsync(cancellationToken))
+                .Where(p => !p.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            var agencies = (await _agencyRepository.GetAllAsync(cancellationToken))
+                .Where(a => !a.RegistrationStatus.Equals("Draft", StringComparison.OrdinalIgnoreCase))
+                .ToList();
             var tickets = await _maintenanceRepository.GetAllAsync(cancellationToken);
 
             var totalApartments = properties.Count;
@@ -109,7 +113,9 @@ namespace beeproperties.admin.webapi.services.Query
 
         public async Task<PendingApprovalsSummaryDto> GetPendingApprovalsAsync(GetPendingApprovalsQuery query, CancellationToken cancellationToken = default)
         {
-            var agencies = await _agencyRepository.GetAllAsync(cancellationToken);
+            var agencies = (await _agencyRepository.GetAllAsync(cancellationToken))
+                .Where(a => !a.RegistrationStatus.Equals("Draft", StringComparison.OrdinalIgnoreCase))
+                .ToList();
 
             var pendingRegs = agencies
                 .Where(a => a.RegistrationStatus.Equals("Pending Approval", StringComparison.OrdinalIgnoreCase) ||

@@ -25,23 +25,23 @@ namespace beeproperties.admin.webapi.services.Commands
             var entity = new AgencyEntity
             {
                 Id = string.IsNullOrWhiteSpace(command.Id) ? Guid.NewGuid().ToString("N") : command.Id.Trim(),
-                Name = command.Name.Trim(),
-                Category = command.Category.Trim(),
+                Name = (command.Name ?? string.Empty).Trim(),
+                Category = (command.Category ?? string.Empty).Trim(),
                 Categories = command.Categories ?? new List<string>(),
-                LogoText = command.LogoText.Trim(),
-                ContactPerson = command.ContactPerson.Trim(),
-                Phone = command.Phone.Trim(),
-                Email = command.Email.Trim(),
-                AgreementStatus = command.AgreementStatus.Trim(),
-                AvailabilityStatus = command.AvailabilityStatus.Trim(),
+                LogoText = (command.LogoText ?? string.Empty).Trim(),
+                ContactPerson = (command.ContactPerson ?? string.Empty).Trim(),
+                Phone = (command.Phone ?? string.Empty).Trim(),
+                Email = (command.Email ?? string.Empty).Trim(),
+                AgreementStatus = (command.AgreementStatus ?? string.Empty).Trim(),
+                AvailabilityStatus = (command.AvailabilityStatus ?? string.Empty).Trim(),
                 TotalPersonnel = command.TotalPersonnel,
                 AllocatedPersonnel = command.AllocatedPersonnel,
                 AvailablePersonnel = command.AvailablePersonnel,
                 OnLeavePersonnel = command.OnLeavePersonnel,
                 ActiveAssignmentsCount = command.ActiveAssignmentsCount,
-                RegistrationRefNumber = command.RegistrationRefNumber.Trim(),
-                RegistrationStatus = command.RegistrationStatus.Trim(),
-                SubmissionDate = command.SubmissionDate.Trim(),
+                RegistrationRefNumber = (command.RegistrationRefNumber ?? string.Empty).Trim(),
+                RegistrationStatus = (command.RegistrationStatus ?? string.Empty).Trim(),
+                SubmissionDate = (command.SubmissionDate ?? string.Empty).Trim(),
                 TermsAccepted = command.TermsAccepted,
                 DeclarationAccepted = command.DeclarationAccepted,
                 Agent = command.Agent == null ? null : MapAgentDtoToEntity(command.Agent),
@@ -67,26 +67,26 @@ namespace beeproperties.admin.webapi.services.Commands
                 return null;
             }
 
-            existing.Name = command.Name.Trim();
-            existing.Category = command.Category.Trim();
+            existing.Name = (command.Name ?? string.Empty).Trim();
+            existing.Category = (command.Category ?? string.Empty).Trim();
             if (command.Categories != null)
             {
                 existing.Categories = command.Categories;
             }
-            existing.LogoText = command.LogoText.Trim();
-            existing.ContactPerson = command.ContactPerson.Trim();
-            existing.Phone = command.Phone.Trim();
-            existing.Email = command.Email.Trim();
-            existing.AgreementStatus = command.AgreementStatus.Trim();
-            existing.AvailabilityStatus = command.AvailabilityStatus.Trim();
+            existing.LogoText = (command.LogoText ?? string.Empty).Trim();
+            existing.ContactPerson = (command.ContactPerson ?? string.Empty).Trim();
+            existing.Phone = (command.Phone ?? string.Empty).Trim();
+            existing.Email = (command.Email ?? string.Empty).Trim();
+            existing.AgreementStatus = (command.AgreementStatus ?? string.Empty).Trim();
+            existing.AvailabilityStatus = (command.AvailabilityStatus ?? string.Empty).Trim();
             existing.TotalPersonnel = command.TotalPersonnel;
             existing.AllocatedPersonnel = command.AllocatedPersonnel;
             existing.AvailablePersonnel = command.AvailablePersonnel;
             existing.OnLeavePersonnel = command.OnLeavePersonnel;
             existing.ActiveAssignmentsCount = command.ActiveAssignmentsCount;
-            existing.RegistrationRefNumber = command.RegistrationRefNumber.Trim();
-            existing.RegistrationStatus = command.RegistrationStatus.Trim();
-            existing.SubmissionDate = command.SubmissionDate.Trim();
+            existing.RegistrationRefNumber = (command.RegistrationRefNumber ?? string.Empty).Trim();
+            existing.RegistrationStatus = (command.RegistrationStatus ?? string.Empty).Trim();
+            existing.SubmissionDate = (command.SubmissionDate ?? string.Empty).Trim();
             existing.TermsAccepted = command.TermsAccepted;
             existing.DeclarationAccepted = command.DeclarationAccepted;
 

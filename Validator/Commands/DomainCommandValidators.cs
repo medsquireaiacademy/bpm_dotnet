@@ -60,10 +60,23 @@ namespace beeproperties.admin.webapi.Validator.Commands
         public LoginCommandValidator()
         {
             RuleFor(x => x.ResolvedIdentifier)
-                .NotEmpty().WithMessage("Username, email, or phone number is required.");
+                .NotEmpty().WithMessage("Email address or mobile number is required.")
+                .Must(IsEmailOrMobile).WithMessage("Please enter a valid email address or mobile number.");
 
             RuleFor(x => x.Password)
                 .NotEmpty().WithMessage("Password is required.");
+        }
+
+        private static bool IsEmailOrMobile(string? value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return false;
+            var trimmed = value.Trim();
+            if (trimmed.Contains('@'))
+            {
+                return System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"^[^\s@]+@[^\s@]+\.[^\s@]+$");
+            }
+            var digits = new string(trimmed.Where(char.IsDigit).ToArray());
+            return digits.Length >= 10 && digits.Length <= 15 && trimmed.All(c => char.IsDigit(c) || c == '+' || c == '-' || c == ' ' || c == '(' || c == ')' || c == '.');
         }
     }
 

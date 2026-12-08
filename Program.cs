@@ -7,6 +7,11 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Ensure wwwroot and wwwroot/uploads exist before building app so StaticFileMiddleware serves uploaded assets
+var webRootPath = builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
+Directory.CreateDirectory(Path.Combine(webRootPath, "uploads"));
+builder.Environment.WebRootPath = webRootPath;
+
 // Add services to the container.
 builder.Services.AddControllers()
     .AddJsonOptions(options =>

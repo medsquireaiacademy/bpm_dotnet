@@ -191,6 +191,15 @@ namespace beeproperties.admin.webapi.repository.Query
             _connectionFactory = connectionFactory;
         }
 
+        public async Task<AdminUserEntity?> GetUserByEmailOrPhoneAsync(string identifier, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(identifier)) return null;
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            var user = await conn.QueryFirstOrDefaultAsync<AdminUserEntity>(
+                new CommandDefinition("[Auth].[usp_GetUser]", new { Key = identifier.Trim(), LoginOnly = true }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return HydrateUser(user);
+        }
+
         public async Task<AdminUserEntity?> GetUserByUsernameAsync(string username, CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(username)) return null;

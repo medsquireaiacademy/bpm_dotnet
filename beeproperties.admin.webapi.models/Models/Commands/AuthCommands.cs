@@ -2,15 +2,17 @@ namespace beeproperties.admin.webapi.models.Models.Commands
 {
     public class LoginCommand
     {
+        public string? Identifier { get; set; }
         public string? Username { get; set; }
         public string? Email { get; set; }
         public string? Phone { get; set; }
         public string Password { get; set; } = string.Empty;
 
         public string ResolvedIdentifier =>
-            !string.IsNullOrWhiteSpace(Username) ? Username.Trim()
-            : !string.IsNullOrWhiteSpace(Email) ? Email.Trim()
-            : (Phone ?? string.Empty).Trim();
+            !string.IsNullOrWhiteSpace(Email) ? Email.Trim()
+            : !string.IsNullOrWhiteSpace(Phone) ? Phone.Trim()
+            : !string.IsNullOrWhiteSpace(Identifier) ? Identifier.Trim()
+            : (Username ?? string.Empty).Trim();
     }
 
     public class OtpLoginCommand
@@ -33,6 +35,7 @@ namespace beeproperties.admin.webapi.models.Models.Commands
         public string Email { get; set; } = string.Empty;
         public string? Phone { get; set; }
         public string? Title { get; set; }
+        public string? BearerToken { get; set; }
     }
 
     public class ChangeAdminPasswordCommand
@@ -40,6 +43,7 @@ namespace beeproperties.admin.webapi.models.Models.Commands
         public string CurrentPassword { get; set; } = string.Empty;
         public string NewPassword { get; set; } = string.Empty;
         public string ConfirmPassword { get; set; } = string.Empty;
+        public string? BearerToken { get; set; }
     }
 
     public class CreateActivityCommand

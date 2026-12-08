@@ -20,18 +20,22 @@ namespace beeproperties.admin.webapi.models.Models.Commands
         public decimal? Latitude { get; set; }
         public decimal? Longitude { get; set; }
         public string? Image { get; set; }
-        public List<string> AdditionalImages { get; set; } = new();
+        public List<string>? AdditionalImages { get; set; }
         public int BuiltYear { get; set; } = DateTime.UtcNow.Year;
         public string? RegistrationNumber { get; set; }
         public string? LandArea { get; set; }
+        public decimal? LandAreaValue { get; set; }
+        public string? LandAreaUnit { get; set; }
+        public bool HasMultipleApartments { get; set; } = false;
         public string? Description { get; set; }
         public string? PropertyManager { get; set; }
         public string? PropertyManagerContact { get; set; }
         public string? EmergencyContact { get; set; }
         public string? InternalNotes { get; set; }
         public string? RwaStatus { get; set; }
-        public List<PropertyBlockDetailDto> Blocks { get; set; } = new();
-        public List<PropertyDocumentDto> Documents { get; set; } = new();
+        public List<PropertyApartmentDto>? Apartments { get; set; }
+        public List<PropertyBlockDetailDto>? Blocks { get; set; }
+        public List<PropertyDocumentDto>? Documents { get; set; }
     }
 
     public class UpdatePropertyCommand : CreatePropertyCommand
