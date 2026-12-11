@@ -14,6 +14,9 @@ namespace beeproperties.admin.webapi.models.Models.Commands
         public string? FlatNumber { get; set; }
         public string? LocationDescription { get; set; }
         public string Priority { get; set; } = "Medium";
+        public string? ReportedDate { get; set; }
+        public string? ReportedBy { get; set; }
+        public List<beeproperties.admin.webapi.models.DTO.Response.MaintenanceAttachmentDto>? Attachments { get; set; }
     }
 
     public class UpdateMaintenanceTicketCommand

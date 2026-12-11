@@ -503,8 +503,11 @@ namespace beeproperties.admin.webapi.repository.Helpers
                 BlockId = r.BlockId,
                 BlockName = r.BlockName,
                 FloorId = r.FloorId,
+                FloorName = r.FloorName,
                 FlatNumber = r.FlatNumber,
                 LocationDescription = r.LocationDescription,
+                ReportedBy = r.ReportedBy,
+                Attachments = DeserializeList<MaintenanceAttachmentEntity>(r.AttachmentsJson),
                 AssignedAgencyId = r.AssignedAgencyId,
                 AssignedAgencyName = r.AssignedAgencyName,
                 AssignedPersonnel = persByReq.TryGetValue(r.DbId, out var pList) ? pList : new List<string>(),
@@ -875,8 +878,11 @@ namespace beeproperties.admin.webapi.repository.Helpers
             public string? BlockId { get; set; }
             public string? BlockName { get; set; }
             public string? FloorId { get; set; }
+            public string? FloorName { get; set; }
             public string? FlatNumber { get; set; }
             public string? LocationDescription { get; set; }
+            public string? ReportedBy { get; set; }
+            public string? AttachmentsJson { get; set; }
             public string? AssignedAgencyId { get; set; }
             public string? AssignedAgencyName { get; set; }
             public string? ScheduledDate { get; set; }

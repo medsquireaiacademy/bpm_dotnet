@@ -17,8 +17,11 @@ namespace beeproperties.admin.webapi.repository.Entities
         public string? BlockId { get; set; }
         public string? BlockName { get; set; }
         public string? FloorId { get; set; }
+        public string? FloorName { get; set; }
         public string? FlatNumber { get; set; }
         public string? LocationDescription { get; set; }
+        public string? ReportedBy { get; set; }
+        public List<MaintenanceAttachmentEntity> Attachments { get; set; } = new();
         public string? AssignedAgencyId { get; set; }
         public string? AssignedAgencyName { get; set; }
         public List<string> AssignedPersonnel { get; set; } = new();
@@ -30,6 +33,15 @@ namespace beeproperties.admin.webapi.repository.Entities
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
         public bool IsDeleted { get; set; } = false;
+    }
+
+    public class MaintenanceAttachmentEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Url { get; set; } = string.Empty;
+        public string FileName { get; set; } = string.Empty;
+        public string? FileType { get; set; }
+        public string? FileSizeFormatted { get; set; }
     }
 
     public class MaintenanceFeedbackEntity
