@@ -28,6 +28,8 @@ namespace beeproperties.admin.webapi.repository.Query.Interface
     {
         Task<List<ServiceCategoryEntity>> GetServiceCategoriesAsync(CancellationToken cancellationToken = default);
         Task<ServiceCategoryEntity?> GetServiceCategoryByIdAsync(string id, CancellationToken cancellationToken = default);
+        Task<List<IssueCategoryEntity>> GetIssueCategoriesAsync(CancellationToken cancellationToken = default);
+        Task<List<IssueSubCategoryEntity>> GetIssueSubCategoriesAsync(int? issueCategoryId = null, CancellationToken cancellationToken = default);
         Task<List<string>> GetLookupsAsync(string group, CancellationToken cancellationToken = default);
         Task<AppPreferencesEntity> GetPreferencesAsync(CancellationToken cancellationToken = default);
     }

@@ -25,6 +25,40 @@ namespace beeproperties.admin.webapi.Controllers
             return Ok(new SuccessResponse<List<ServiceCategoryDto>>(data, "Service categories retrieved."));
         }
 
+        [HttpGet("issue-categories")]
+        [ProducesResponseType(typeof(SuccessResponse<List<IssueCategoryDto>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetIssueCategories(
+            [FromServices] IGetIssueCategoriesHandler handler,
+            [FromQuery] string? status,
+            [FromQuery] string? searchTerm,
+            CancellationToken cancellationToken = default)
+        {
+            var query = new GetIssueCategoriesQuery { Status = status, SearchTerm = searchTerm };
+            var data = await handler.HandleAsync(query, cancellationToken);
+            return Ok(new SuccessResponse<List<IssueCategoryDto>>(data, "Issue categories retrieved."));
+        }
+
+        [HttpGet("issue-categories/{categoryId:int}/subcategories")]
+        [HttpGet("issue-subcategories")]
+        [ProducesResponseType(typeof(SuccessResponse<List<IssueSubCategoryDto>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetIssueSubCategories(
+            [FromServices] IGetIssueSubCategoriesHandler handler,
+            [FromRoute] int? categoryId,
+            [FromQuery] int? issueCategoryId,
+            [FromQuery] string? categoryName,
+            [FromQuery] string? status,
+            CancellationToken cancellationToken = default)
+        {
+            var query = new GetIssueSubCategoriesQuery
+            {
+                IssueCategoryId = categoryId ?? issueCategoryId,
+                CategoryName = categoryName,
+                Status = status
+            };
+            var data = await handler.HandleAsync(query, cancellationToken);
+            return Ok(new SuccessResponse<List<IssueSubCategoryDto>>(data, "Issue subcategories retrieved."));
+        }
+
         [HttpPost("categories")]
         [ProducesResponseType(typeof(SuccessResponse<ServiceCategoryDto>), StatusCodes.Status201Created)]
         public async Task<IActionResult> CreateCategory(

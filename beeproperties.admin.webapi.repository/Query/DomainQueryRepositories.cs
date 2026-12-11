@@ -137,6 +137,22 @@ namespace beeproperties.admin.webapi.repository.Query
                 new CommandDefinition("[Config].[usp_GetServiceCategoryById]", new { IdOrKey = id }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
         }
 
+        public async Task<List<IssueCategoryEntity>> GetIssueCategoriesAsync(CancellationToken cancellationToken = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            var items = await conn.QueryAsync<IssueCategoryEntity>(
+                new CommandDefinition("[Config].[usp_GetIssueCategories]", commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return items.ToList();
+        }
+
+        public async Task<List<IssueSubCategoryEntity>> GetIssueSubCategoriesAsync(int? issueCategoryId = null, CancellationToken cancellationToken = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            var items = await conn.QueryAsync<IssueSubCategoryEntity>(
+                new CommandDefinition("[Config].[usp_GetIssueSubCategories]", new { IssueCategoryId = issueCategoryId }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
+            return items.ToList();
+        }
+
         public async Task<List<string>> GetLookupsAsync(string group, CancellationToken cancellationToken = default)
         {
             await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);

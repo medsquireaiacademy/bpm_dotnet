@@ -11,6 +11,33 @@ namespace beeproperties.admin.webapi.repository.Entities
         public bool IsDeleted { get; set; } = false;
     }
 
+    public class IssueCategoryEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Guid { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public int DisplayOrder { get; set; }
+        public string Status { get; set; } = "Active";
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? UpdatedAt { get; set; }
+        public bool IsDeleted { get; set; } = false;
+    }
+
+    public class IssueSubCategoryEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Guid { get; set; } = string.Empty;
+        public string IssueCategoryId { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public int DisplayOrder { get; set; }
+        public string Status { get; set; } = "Active";
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime? UpdatedAt { get; set; }
+        public bool IsDeleted { get; set; } = false;
+    }
+
     public class MasterLookupEntity
     {
         public string Id { get; set; } = string.Empty;

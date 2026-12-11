@@ -33,6 +33,8 @@ namespace beeproperties.admin.webapi.services.Query.Interface
     public interface ISettingsQueryService
     {
         Task<List<ServiceCategoryDto>> GetAllServiceCategoriesAsync(GetAllServiceCategoriesQuery query, CancellationToken cancellationToken = default);
+        Task<List<IssueCategoryDto>> GetIssueCategoriesAsync(GetIssueCategoriesQuery query, CancellationToken cancellationToken = default);
+        Task<List<IssueSubCategoryDto>> GetIssueSubCategoriesAsync(GetIssueSubCategoriesQuery query, CancellationToken cancellationToken = default);
         Task<MasterLookupsDto> GetMasterLookupsAsync(GetMasterLookupsQuery query, CancellationToken cancellationToken = default);
         Task<AppPreferencesDto> GetAppPreferencesAsync(GetAppPreferencesQuery query, CancellationToken cancellationToken = default);
     }

@@ -160,6 +160,8 @@ namespace beeproperties.admin.webapi.ServiceCollectionExtensions
                     .AddScoped<IUpdateAppPreferencesHandler, UpdateAppPreferencesHandler>()
                     .AddScoped<IResetDataHandler, ResetDataHandler>()
                     .AddScoped<IGetAllServiceCategoriesHandler, GetAllServiceCategoriesHandler>()
+                    .AddScoped<IGetIssueCategoriesHandler, GetIssueCategoriesHandler>()
+                    .AddScoped<IGetIssueSubCategoriesHandler, GetIssueSubCategoriesHandler>()
                     .AddScoped<IGetMasterLookupsHandler, GetMasterLookupsHandler>()
                     .AddScoped<IGetAppPreferencesHandler, GetAppPreferencesHandler>();
 

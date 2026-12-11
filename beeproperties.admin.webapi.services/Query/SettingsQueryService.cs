@@ -34,6 +34,80 @@ namespace beeproperties.admin.webapi.services.Query
             return filtered.Select(SettingsCommandService.MapCategoryToDto).ToList();
         }
 
+        public async Task<List<IssueCategoryDto>> GetIssueCategoriesAsync(GetIssueCategoriesQuery query, CancellationToken cancellationToken = default)
+        {
+            var categories = await _queryRepository.GetIssueCategoriesAsync(cancellationToken);
+            var subCategories = await _queryRepository.GetIssueSubCategoriesAsync(null, cancellationToken);
+
+            var filteredCats = categories.AsEnumerable();
+            if (!string.IsNullOrWhiteSpace(query.Status))
+            {
+                filteredCats = filteredCats.Where(c => c.Status.Equals(query.Status.Trim(), StringComparison.OrdinalIgnoreCase));
+            }
+            if (!string.IsNullOrWhiteSpace(query.SearchTerm))
+            {
+                var term = query.SearchTerm.Trim().ToLowerInvariant();
+                filteredCats = filteredCats.Where(c => c.Name.ToLowerInvariant().Contains(term) || c.Description.ToLowerInvariant().Contains(term));
+            }
+
+            var subLookup = subCategories
+                .Where(s => string.IsNullOrWhiteSpace(query.Status) || s.Status.Equals(query.Status.Trim(), StringComparison.OrdinalIgnoreCase))
+                .GroupBy(s => s.IssueCategoryId)
+                .ToDictionary(
+                    g => g.Key,
+                    g => g.OrderBy(s => s.DisplayOrder).Select(s => new IssueSubCategoryDto
+                    {
+                        Id = s.Id,
+                        Guid = s.Guid,
+                        IssueCategoryId = s.IssueCategoryId,
+                        Name = s.Name,
+                        Description = s.Description,
+                        DisplayOrder = s.DisplayOrder,
+                        Status = s.Status
+                    }).ToList()
+                );
+
+            return filteredCats.OrderBy(c => c.DisplayOrder).Select(c => new IssueCategoryDto
+            {
+                Id = c.Id,
+                Guid = c.Guid,
+                Name = c.Name,
+                Description = c.Description,
+                DisplayOrder = c.DisplayOrder,
+                Status = c.Status,
+                SubCategories = subLookup.TryGetValue(c.Id, out var subs) ? subs : new List<IssueSubCategoryDto>()
+            }).ToList();
+        }
+
+        public async Task<List<IssueSubCategoryDto>> GetIssueSubCategoriesAsync(GetIssueSubCategoriesQuery query, CancellationToken cancellationToken = default)
+        {
+            int? catId = query.IssueCategoryId;
+            if (!catId.HasValue && !string.IsNullOrWhiteSpace(query.CategoryName))
+            {
+                var categories = await _queryRepository.GetIssueCategoriesAsync(cancellationToken);
+                var matched = categories.FirstOrDefault(c => c.Name.Equals(query.CategoryName.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (matched == null) return new List<IssueSubCategoryDto>();
+                if (int.TryParse(matched.Id, out var parsedId)) catId = parsedId;
+            }
+
+            var subs = await _queryRepository.GetIssueSubCategoriesAsync(catId, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(query.Status))
+            {
+                subs = subs.Where(s => s.Status.Equals(query.Status.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            }
+
+            return subs.Select(s => new IssueSubCategoryDto
+            {
+                Id = s.Id,
+                Guid = s.Guid,
+                IssueCategoryId = s.IssueCategoryId,
+                Name = s.Name,
+                Description = s.Description,
+                DisplayOrder = s.DisplayOrder,
+                Status = s.Status
+            }).ToList();
+        }
+
         public async Task<MasterLookupsDto> GetMasterLookupsAsync(GetMasterLookupsQuery query, CancellationToken cancellationToken = default)
         {
             var dto = new MasterLookupsDto

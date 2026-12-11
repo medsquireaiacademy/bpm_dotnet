@@ -8,6 +8,28 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public string Status { get; set; } = "Active";
     }
 
+    public class IssueSubCategoryDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Guid { get; set; } = string.Empty;
+        public string IssueCategoryId { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public int DisplayOrder { get; set; }
+        public string Status { get; set; } = "Active";
+    }
+
+    public class IssueCategoryDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Guid { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public int DisplayOrder { get; set; }
+        public string Status { get; set; } = "Active";
+        public List<IssueSubCategoryDto> SubCategories { get; set; } = new();
+    }
+
     public class MasterLookupsDto
     {
         public List<string> ServiceCategories { get; set; } = new();
