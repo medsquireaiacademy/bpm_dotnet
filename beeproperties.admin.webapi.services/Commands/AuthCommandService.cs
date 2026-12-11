@@ -58,16 +58,12 @@ namespace beeproperties.admin.webapi.services.Commands
         public async Task<AuthResponseDto?> OtpLoginAsync(OtpLoginCommand command, CancellationToken cancellationToken = default)
         {
             var digits = ExtractLast10Digits(command.Phone);
-            if (string.IsNullOrWhiteSpace(digits) || !string.Equals(command.Otp?.Trim(), "123456", StringComparison.Ordinal))
+            if (digits.Length < 10 || !string.Equals(command.Otp?.Trim(), "123456", StringComparison.Ordinal))
             {
                 return null;
             }
 
             var user = await _queryRepository.GetUserByUsernameAsync(digits, cancellationToken);
-            if (user == null)
-            {
-                return null;
-            }
 
             PortalResidentDto? matchedResident = null;
             if (_portalRepository != null)
@@ -75,6 +71,31 @@ namespace beeproperties.admin.webapi.services.Commands
                 var residents = await _portalRepository.GetResidentsAsync(null, cancellationToken);
                 matchedResident = residents.FirstOrDefault(r =>
                     r.IsActive && string.Equals(ExtractLast10Digits(r.Phone), digits, StringComparison.Ordinal));
+            }
+
+            if (user == null)
+            {
+                if (matchedResident == null)
+                {
+                    return null;
+                }
+
+                var transientUser = new AdminUserEntity
+                {
+                    Id = $"res-{matchedResident.Id}",
+                    Username = digits,
+                    Email = string.IsNullOrWhiteSpace(matchedResident.Email)
+                        ? $"resident.{digits}@beeproperty.com"
+                        : matchedResident.Email.Trim(),
+                    Name = string.IsNullOrWhiteSpace(matchedResident.FullName)
+                        ? $"Resident ({digits})"
+                        : matchedResident.FullName.Trim(),
+                    Role = "RESIDENT",
+                    Phone = digits,
+                    Title = "Resident"
+                };
+
+                return await IssueAuthResponseAsync(transientUser, matchedResident, isTransientResident: true, cancellationToken);
             }
 
             user.LastLoginAt = DateTime.UtcNow;
