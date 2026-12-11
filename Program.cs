@@ -5,9 +5,12 @@ using beeproperties.admin.webapi.ServiceCollectionExtensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
+// Ensure wwwroot and wwwroot/uploads exist before CreateBuilder so WebRootFileProvider initializes
+var preRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
+Directory.CreateDirectory(preRoot);
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Ensure wwwroot and wwwroot/uploads exist before building app so StaticFileMiddleware serves uploaded assets
 var webRootPath = builder.Environment.WebRootPath ?? Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
 Directory.CreateDirectory(Path.Combine(webRootPath, "uploads"));
 builder.Environment.WebRootPath = webRootPath;
