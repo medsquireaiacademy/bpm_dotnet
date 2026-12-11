@@ -500,6 +500,8 @@ namespace beeproperties.admin.webapi.repository.Context
         [MaxLength(100)] public string? ScheduledTimeSlot { get; set; }
         public string? ResolutionNotes { get; set; }
         public DateTime? CompletedDate { get; set; }
+        [MaxLength(200)] public string? ReportedBy { get; set; }
+        public string? AttachmentsJson { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         [MaxLength(200)] public string CreatedBy { get; set; } = "System";
         public DateTime? UpdatedAt { get; set; }

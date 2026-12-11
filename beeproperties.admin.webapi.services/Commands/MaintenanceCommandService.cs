@@ -34,14 +34,28 @@ namespace beeproperties.admin.webapi.services.Commands
                 Category = command.Category.Trim(),
                 Priority = command.Priority ?? "Medium",
                 Status = "Reported",
-                ReportedDate = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm"),
+                ReportedDate = string.IsNullOrWhiteSpace(command.ReportedDate)
+                    ? DateTime.UtcNow.ToString("yyyy-MM-dd")
+                    : command.ReportedDate.Trim(),
                 PropertyId = command.ApartmentId,
                 PropertyName = command.ApartmentName,
                 BlockId = command.BlockId,
                 BlockName = command.BlockName,
                 FloorId = command.FloorId,
                 FlatNumber = command.FlatNumber,
-                LocationDescription = command.LocationDescription
+                LocationDescription = command.LocationDescription,
+                ReportedBy = string.IsNullOrWhiteSpace(command.ReportedBy) ? "Facility Team" : command.ReportedBy.Trim(),
+                Attachments = (command.Attachments ?? new List<MaintenanceAttachmentDto>())
+                    .Where(a => a != null && !string.IsNullOrWhiteSpace(a.Url))
+                    .Select((a, idx) => new MaintenanceAttachmentEntity
+                    {
+                        Id = string.IsNullOrWhiteSpace(a.Id) ? $"att-{idx + 1}" : a.Id.Trim(),
+                        Url = a.Url.Trim(),
+                        FileName = string.IsNullOrWhiteSpace(a.FileName) ? "attachment" : a.FileName.Trim(),
+                        FileType = a.FileType,
+                        FileSizeFormatted = a.FileSizeFormatted
+                    })
+                    .ToList()
             };
 
             var created = await _commandRepository.AddRequestAsync(entity, cancellationToken);
@@ -144,8 +158,20 @@ namespace beeproperties.admin.webapi.services.Commands
                 BlockId = r.BlockId,
                 BlockName = r.BlockName,
                 FloorId = r.FloorId,
+                FloorName = r.FloorName,
                 FlatNumber = r.FlatNumber,
                 LocationDescription = r.LocationDescription,
+                ReportedBy = r.ReportedBy,
+                Attachments = (r.Attachments ?? new List<MaintenanceAttachmentEntity>())
+                    .Select(a => new MaintenanceAttachmentDto
+                    {
+                        Id = a.Id,
+                        Url = a.Url,
+                        FileName = a.FileName,
+                        FileType = a.FileType,
+                        FileSizeFormatted = a.FileSizeFormatted
+                    })
+                    .ToList(),
                 AssignedAgencyId = r.AssignedAgencyId,
                 AssignedAgencyName = r.AssignedAgencyName,
                 AssignedPersonnel = r.AssignedPersonnel ?? new List<string>(),
@@ -181,8 +207,20 @@ namespace beeproperties.admin.webapi.services.Commands
                 BlockId = r.BlockId,
                 BlockName = r.BlockName,
                 FloorId = r.FloorId,
+                FloorName = r.FloorName,
                 FlatNumber = r.FlatNumber,
                 LocationDescription = r.LocationDescription,
+                ReportedBy = r.ReportedBy,
+                Attachments = (r.Attachments ?? new List<MaintenanceAttachmentEntity>())
+                    .Select(a => new MaintenanceAttachmentDto
+                    {
+                        Id = a.Id,
+                        Url = a.Url,
+                        FileName = a.FileName,
+                        FileType = a.FileType,
+                        FileSizeFormatted = a.FileSizeFormatted
+                    })
+                    .ToList(),
                 AssignedAgencyId = r.AssignedAgencyId,
                 AssignedAgencyName = r.AssignedAgencyName,
                 AssignedPersonnel = r.AssignedPersonnel ?? new List<string>(),

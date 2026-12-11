@@ -149,6 +149,8 @@ namespace beeproperties.admin.webapi.repository.Commands
                         ScheduledTimeSlot = request.ScheduledTime,
                         request.ResolutionNotes,
                         request.CompletedDate,
+                        request.ReportedBy,
+                        AttachmentsJson = RepositorySqlHelper.SerializeOrNull(request.Attachments),
                         PersonnelJson = RepositorySqlHelper.SerializeOrNull(request.AssignedPersonnel),
                         FeedbackJson = RepositorySqlHelper.SerializeOrNull(request.AdminFeedback)
                     },

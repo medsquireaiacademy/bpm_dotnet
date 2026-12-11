@@ -15,13 +15,25 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public string? BlockId { get; set; }
         public string? BlockName { get; set; }
         public string? FloorId { get; set; }
+        public string? FloorName { get; set; }
         public string? FlatNumber { get; set; }
         public string? LocationDescription { get; set; }
+        public string? ReportedBy { get; set; }
+        public List<MaintenanceAttachmentDto> Attachments { get; set; } = new();
         public string? AssignedAgencyId { get; set; }
         public string? AssignedAgencyName { get; set; }
         public List<string> AssignedPersonnel { get; set; } = new();
         public string? ScheduledDate { get; set; }
         public string? ScheduledTime { get; set; }
+    }
+
+    public class MaintenanceAttachmentDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Url { get; set; } = string.Empty;
+        public string FileName { get; set; } = string.Empty;
+        public string? FileType { get; set; }
+        public string? FileSizeFormatted { get; set; }
     }
 
     public class MaintenanceTicketDetailDto : MaintenanceTicketDto
