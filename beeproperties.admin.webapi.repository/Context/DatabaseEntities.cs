@@ -276,6 +276,13 @@ namespace beeproperties.admin.webapi.repository.Context
         [MaxLength(50)] public string? FlatNumber { get; set; }
         [MaxLength(50)] public string? Phone { get; set; }
         [MaxLength(250)] public string? Email { get; set; }
+        public int? PropertyId { get; set; }
+        [MaxLength(300)] public string? PropertyName { get; set; }
+        public int? BlockId { get; set; }
+        [MaxLength(150)] public string? BlockName { get; set; }
+        [MaxLength(50)] public string Status { get; set; } = "Active";
+        public DateTime? MembershipStartDate { get; set; }
+        public DateTime? MembershipEndDate { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         [MaxLength(200)] public string CreatedBy { get; set; } = "System";
         public DateTime? UpdatedAt { get; set; }

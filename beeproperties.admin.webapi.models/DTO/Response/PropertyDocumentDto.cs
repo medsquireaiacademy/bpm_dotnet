@@ -37,10 +37,16 @@ namespace beeproperties.admin.webapi.models.DTO.Response
     {
         public string Id { get; set; } = string.Empty;
         public string PropertyId { get; set; } = string.Empty;
+        public string? PropertyName { get; set; }
+        public string? BlockId { get; set; }
+        public string? BlockName { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Role { get; set; } = string.Empty;
         public string Flat { get; set; } = string.Empty;
         public string Phone { get; set; } = string.Empty;
         public string? Email { get; set; }
+        public string Status { get; set; } = "Active";
+        public string? MembershipStartDate { get; set; }
+        public string? MembershipEndDate { get; set; }
     }
 }

@@ -202,11 +202,17 @@ namespace beeproperties.admin.webapi.repository.Helpers
                 {
                     Id = m.Id,
                     PropertyId = m.PropertyId,
+                    PropertyName = m.PropertyName,
+                    BlockId = m.BlockId,
+                    BlockName = m.BlockName,
                     Name = m.Name,
                     Role = m.Role,
                     Flat = m.Flat,
                     Phone = m.Phone,
-                    Email = m.Email
+                    Email = m.Email,
+                    Status = string.IsNullOrWhiteSpace(m.Status) ? "Active" : m.Status,
+                    MembershipStartDate = m.MembershipStartDate,
+                    MembershipEndDate = m.MembershipEndDate
                 }).ToList());
 
             var rwaByProp = rwaRows.ToDictionary(r => r.PropertyDbId, r =>
@@ -745,11 +751,17 @@ namespace beeproperties.admin.webapi.repository.Helpers
             public string Id { get; set; } = string.Empty;
             public int RwaDbId { get; set; }
             public string PropertyId { get; set; } = string.Empty;
+            public string? PropertyName { get; set; }
+            public string? BlockId { get; set; }
+            public string? BlockName { get; set; }
             public string Name { get; set; } = string.Empty;
             public string Role { get; set; } = string.Empty;
             public string Flat { get; set; } = string.Empty;
             public string Phone { get; set; } = string.Empty;
             public string? Email { get; set; }
+            public string Status { get; set; } = "Active";
+            public string? MembershipStartDate { get; set; }
+            public string? MembershipEndDate { get; set; }
         }
 
         private sealed class AgencyRow

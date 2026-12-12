@@ -335,6 +335,42 @@ namespace beeproperties.admin.webapi.repository.Commands
             return AuthQueryRepository.HydrateUser(updated) ?? user;
         }
 
+        public async Task<AdminUserEntity?> EnsurePortalUserAsync(
+            string? email,
+            string? phone,
+            string passwordHash,
+            string fullName,
+            string role,
+            string? title = null,
+            bool isActive = true,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(phone))
+            {
+                return null;
+            }
+
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            var ensured = await conn.QueryFirstOrDefaultAsync<AdminUserEntity>(
+                new CommandDefinition(
+                    "[Auth].[usp_EnsurePortalUser]",
+                    new
+                    {
+                        Email = email,
+                        Phone = phone,
+                        PasswordHash = passwordHash,
+                        Salt = "default_salt",
+                        FullName = fullName,
+                        Role = role,
+                        Title = title,
+                        IsActive = isActive
+                    },
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken));
+
+            return AuthQueryRepository.HydrateUser(ensured);
+        }
+
         public async Task AddActivityAsync(ActivityEntity activity, CancellationToken cancellationToken = default)
         {
             await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);

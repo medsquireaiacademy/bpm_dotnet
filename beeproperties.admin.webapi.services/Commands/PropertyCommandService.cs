@@ -11,13 +11,45 @@ namespace beeproperties.admin.webapi.services.Commands
     {
         private readonly IPropertyCommandRepository _commandRepository;
         private readonly IPropertyQueryRepository _queryRepository;
+        private readonly IAuthCommandRepository? _authCommandRepository;
 
         public PropertyCommandService(
             IPropertyCommandRepository commandRepository,
-            IPropertyQueryRepository queryRepository)
+            IPropertyQueryRepository queryRepository,
+            IAuthCommandRepository? authCommandRepository = null)
         {
             _commandRepository = commandRepository;
             _queryRepository = queryRepository;
+            _authCommandRepository = authCommandRepository;
+        }
+
+        private static string MapRwaAuthRole(string? roleName)
+        {
+            var r = (roleName ?? string.Empty).Trim().ToLowerInvariant();
+            if (r.Contains("vice")) return "RWA_VICE_PRESIDENT";
+            if (r.Contains("president")) return "RWA_PRESIDENT";
+            return "RWA_MANAGER";
+        }
+
+        private async Task ProvisionRwaMemberUsersAsync(string defaultPropName, IEnumerable<PropertyRwaMemberEntity> members, CancellationToken cancellationToken)
+        {
+            if (_authCommandRepository == null) return;
+            var defaultHash = AuthCommandService.ComputePasswordHash("welcome@123");
+            foreach (var m in members)
+            {
+                if (string.IsNullOrWhiteSpace(m.Email) && string.IsNullOrWhiteSpace(m.Phone)) continue;
+                var propTitle = !string.IsNullOrWhiteSpace(m.PropertyName) ? m.PropertyName : defaultPropName;
+                var isActive = !string.Equals(m.Status, "Inactive", StringComparison.OrdinalIgnoreCase);
+                await _authCommandRepository.EnsurePortalUserAsync(
+                    email: m.Email,
+                    phone: m.Phone,
+                    passwordHash: defaultHash,
+                    fullName: m.Name,
+                    role: MapRwaAuthRole(m.Role),
+                    title: $"{propTitle} - {m.Role}".Trim(' ', '-'),
+                    isActive: isActive,
+                    cancellationToken: cancellationToken);
+            }
         }
 
         private static string FormatLandArea(decimal? value, string? unit, string? fallback)
@@ -414,6 +446,13 @@ namespace beeproperties.admin.webapi.services.Commands
             var property = await _queryRepository.GetByIdAsync(command.PropertyId, cancellationToken);
             if (property == null) return null;
 
+            var existingPasswordHash = property.Rwa?.PasswordHash ?? string.Empty;
+            var resolvedPasswordHash = string.IsNullOrWhiteSpace(command.Password)
+                ? existingPasswordHash
+                : (command.Password.StartsWith("$sha256$", StringComparison.OrdinalIgnoreCase) || command.Password.Length == 64
+                    ? command.Password.Trim()
+                    : AuthCommandService.ComputePasswordHash(command.Password));
+
             property.RwaStatus = command.Status;
             property.Rwa = new PropertyRwaEntity
             {
@@ -427,21 +466,29 @@ namespace beeproperties.admin.webapi.services.Commands
                 ContactPhone = command.ContactPhone ?? string.Empty,
                 ContactEmail = command.ContactEmail ?? string.Empty,
                 OfficeHours = command.OfficeHours ?? string.Empty,
-                Username = command.Username ?? string.Empty,
-                PasswordHash = command.Password ?? string.Empty,
+                Username = command.Username ?? property.Rwa?.Username ?? string.Empty,
+                PasswordHash = resolvedPasswordHash,
                 TotalMembers = command.Committee?.Count ?? 0,
                 Committee = (command.Committee ?? new List<RwaCommitteeMemberDto>()).Select(c => new PropertyRwaMemberEntity
                 {
                     Id = string.IsNullOrWhiteSpace(c.Id) ? $"comm-{DateTime.UtcNow.Ticks}-{Guid.NewGuid():N}" : c.Id,
+                    PropertyId = string.IsNullOrWhiteSpace(c.PropertyId) ? property.Id : c.PropertyId,
+                    PropertyName = c.PropertyName,
+                    BlockId = c.BlockId,
+                    BlockName = c.BlockName,
                     Name = c.Name,
                     Role = c.Role,
                     Flat = c.Flat,
                     Phone = c.Phone,
-                    Email = c.Email ?? string.Empty
+                    Email = c.Email ?? string.Empty,
+                    Status = string.Equals(c.Status, "Inactive", StringComparison.OrdinalIgnoreCase) ? "Inactive" : "Active",
+                    MembershipStartDate = c.MembershipStartDate,
+                    MembershipEndDate = c.MembershipEndDate
                 }).ToList()
             };
 
             await _commandRepository.UpdatePropertyAsync(property, cancellationToken);
+            await ProvisionRwaMemberUsersAsync(property.Name, property.Rwa.Committee, cancellationToken);
             return MapRwaEntityToDto(property.Rwa);
         }
 
@@ -476,25 +523,40 @@ namespace beeproperties.admin.webapi.services.Commands
             var member = new PropertyRwaMemberEntity
             {
                 Id = $"comm-{DateTime.UtcNow.Ticks}",
+                PropertyId = string.IsNullOrWhiteSpace(command.MemberPropertyId) ? property.Id : command.MemberPropertyId,
+                PropertyName = string.IsNullOrWhiteSpace(command.PropertyName) ? property.Name : command.PropertyName,
+                BlockId = command.BlockId,
+                BlockName = command.BlockName,
                 Name = command.Name.Trim(),
                 Role = command.Role.Trim(),
                 Flat = command.Flat.Trim(),
                 Phone = command.Phone.Trim(),
-                Email = command.Email ?? string.Empty
+                Email = command.Email ?? string.Empty,
+                Status = string.Equals(command.Status, "Inactive", StringComparison.OrdinalIgnoreCase) ? "Inactive" : "Active",
+                MembershipStartDate = command.MembershipStartDate,
+                MembershipEndDate = command.MembershipEndDate
             };
 
             property.Rwa.Committee.Add(member);
             property.Rwa.TotalMembers = property.Rwa.Committee.Count;
             await _commandRepository.UpdatePropertyAsync(property, cancellationToken);
+            await ProvisionRwaMemberUsersAsync(property.Name, new[] { member }, cancellationToken);
 
             return new RwaCommitteeMemberDto
             {
                 Id = member.Id,
+                PropertyId = member.PropertyId,
+                PropertyName = member.PropertyName,
+                BlockId = member.BlockId,
+                BlockName = member.BlockName,
                 Name = member.Name,
                 Role = member.Role,
                 Flat = member.Flat,
                 Phone = member.Phone,
-                Email = member.Email
+                Email = member.Email,
+                Status = member.Status,
+                MembershipStartDate = member.MembershipStartDate,
+                MembershipEndDate = member.MembershipEndDate
             };
         }
 
@@ -662,15 +724,23 @@ namespace beeproperties.admin.webapi.services.Commands
                 ContactEmail = r.ContactEmail,
                 OfficeHours = r.OfficeHours,
                 Username = r.Username ?? string.Empty,
-                Password = r.PasswordHash ?? string.Empty,
+                Password = string.Empty,
+                TotalMembers = r.Committee.Count,
                 Committee = r.Committee.Select(c => new RwaCommitteeMemberDto
                 {
                     Id = c.Id,
+                    PropertyId = c.PropertyId,
+                    PropertyName = c.PropertyName,
+                    BlockId = c.BlockId,
+                    BlockName = c.BlockName,
                     Name = c.Name,
                     Role = c.Role,
                     Flat = c.Flat,
                     Phone = c.Phone,
-                    Email = c.Email
+                    Email = c.Email,
+                    Status = string.IsNullOrWhiteSpace(c.Status) ? "Active" : c.Status,
+                    MembershipStartDate = c.MembershipStartDate,
+                    MembershipEndDate = c.MembershipEndDate
                 }).ToList()
             };
         }

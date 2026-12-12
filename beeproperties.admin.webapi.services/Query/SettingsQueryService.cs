@@ -123,7 +123,8 @@ namespace beeproperties.admin.webapi.services.Query
                 AssignmentStatuses = await _queryRepository.GetLookupsAsync("AssignmentStatuses", cancellationToken),
                 ApprovalDecisions = await _queryRepository.GetLookupsAsync("ApprovalDecisions", cancellationToken),
                 PropertyDocumentCategories = await _queryRepository.GetLookupsAsync("PropertyDocumentCategories", cancellationToken),
-                AgencyDocumentTypes = await _queryRepository.GetLookupsAsync("AgencyDocumentTypes", cancellationToken)
+                AgencyDocumentTypes = await _queryRepository.GetLookupsAsync("AgencyDocumentTypes", cancellationToken),
+                RwaRoles = await _queryRepository.GetLookupsAsync("RwaRoles", cancellationToken)
             };
 
             return dto;

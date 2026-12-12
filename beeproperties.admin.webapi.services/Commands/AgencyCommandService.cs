@@ -11,13 +11,53 @@ namespace beeproperties.admin.webapi.services.Commands
     {
         private readonly IAgencyCommandRepository _commandRepository;
         private readonly IAgencyQueryRepository _queryRepository;
+        private readonly IAuthCommandRepository? _authCommandRepository;
 
         public AgencyCommandService(
             IAgencyCommandRepository commandRepository,
-            IAgencyQueryRepository queryRepository)
+            IAgencyQueryRepository queryRepository,
+            IAuthCommandRepository? authCommandRepository = null)
         {
             _commandRepository = commandRepository;
             _queryRepository = queryRepository;
+            _authCommandRepository = authCommandRepository;
+        }
+
+        private async Task ProvisionAgencyUserAsync(AgencyEntity agency, CancellationToken cancellationToken)
+        {
+            if (_authCommandRepository == null) return;
+            if (string.Equals(agency.RegistrationStatus, "Draft", StringComparison.OrdinalIgnoreCase)) return;
+
+            var email = !string.IsNullOrWhiteSpace(agency.Contacts?.PrimaryContactEmail)
+                ? agency.Contacts.PrimaryContactEmail
+                : !string.IsNullOrWhiteSpace(agency.Email)
+                ? agency.Email
+                : agency.Agent?.Email;
+            var phone = !string.IsNullOrWhiteSpace(agency.Contacts?.PrimaryContactMobile)
+                ? agency.Contacts.PrimaryContactMobile
+                : !string.IsNullOrWhiteSpace(agency.Phone)
+                ? agency.Phone
+                : agency.Agent?.Phone;
+
+            if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(phone)) return;
+
+            var fullName = !string.IsNullOrWhiteSpace(agency.ContactPerson)
+                ? agency.ContactPerson
+                : !string.IsNullOrWhiteSpace(agency.Contacts?.PrimaryContactName)
+                ? agency.Contacts.PrimaryContactName
+                : $"{agency.Agent?.FirstName} {agency.Agent?.LastName}".Trim();
+            if (string.IsNullOrWhiteSpace(fullName)) fullName = agency.Name;
+
+            var defaultHash = AuthCommandService.ComputePasswordHash("welcome@123");
+            await _authCommandRepository.EnsurePortalUserAsync(
+                email: email,
+                phone: phone,
+                passwordHash: defaultHash,
+                fullName: fullName,
+                role: "AGENCY_ADMIN",
+                title: string.IsNullOrWhiteSpace(agency.Name) ? "Agency Admin" : $"{agency.Name} - Agency Admin",
+                isActive: true,
+                cancellationToken: cancellationToken);
         }
 
         public async Task<AgencyDetailResponse> CreateAgencyAsync(CreateAgencyCommand command, CancellationToken cancellationToken = default)
@@ -56,6 +96,7 @@ namespace beeproperties.admin.webapi.services.Commands
             };
 
             var added = await _commandRepository.AddAsync(entity, cancellationToken);
+            await ProvisionAgencyUserAsync(added, cancellationToken);
             return MapToDetailResponse(added);
         }
 
@@ -136,6 +177,10 @@ namespace beeproperties.admin.webapi.services.Commands
             }
 
             var updated = await _commandRepository.UpdateAsync(existing, cancellationToken);
+            if (updated != null)
+            {
+                await ProvisionAgencyUserAsync(updated, cancellationToken);
+            }
             return updated == null ? null : MapToDetailResponse(updated);
         }
 

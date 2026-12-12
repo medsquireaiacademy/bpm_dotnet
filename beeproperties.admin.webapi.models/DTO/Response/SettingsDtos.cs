@@ -44,6 +44,7 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public List<string> ApprovalDecisions { get; set; } = new();
         public List<string> PropertyDocumentCategories { get; set; } = new();
         public List<string> AgencyDocumentTypes { get; set; } = new();
+        public List<string> RwaRoles { get; set; } = new();
     }
 
     public class AppPreferencesDto

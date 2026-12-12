@@ -22,10 +22,19 @@ namespace beeproperties.admin.webapi.services.Commands
 
         public async Task<ServiceCategoryDto> CreateServiceCategoryAsync(CreateServiceCategoryCommand command, CancellationToken cancellationToken = default)
         {
+            var trimmedName = (command.Name ?? string.Empty).Trim();
+            var existingCategories = await _queryRepository.GetServiceCategoriesAsync(cancellationToken);
+            var existing = existingCategories.FirstOrDefault(c =>
+                string.Equals(c.Name?.Trim(), trimmedName, StringComparison.OrdinalIgnoreCase));
+            if (existing != null)
+            {
+                return MapCategoryToDto(existing);
+            }
+
             var entity = new ServiceCategoryEntity
             {
                 Id = $"cat-{DateTime.UtcNow.Ticks}",
-                Name = command.Name.Trim(),
+                Name = trimmedName,
                 Description = command.Description ?? string.Empty,
                 Status = command.Status ?? "Active"
             };
@@ -64,7 +73,18 @@ namespace beeproperties.admin.webapi.services.Commands
 
         public async Task<bool> UpdateMasterLookupAsync(UpdateMasterLookupCommand command, CancellationToken cancellationToken = default)
         {
-            await _commandRepository.SetLookupValuesAsync(command.LookupGroup, command.Values, cancellationToken);
+            var deduped = new List<string>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var raw in command.Values ?? new List<string>())
+            {
+                var trimmed = (raw ?? string.Empty).Trim();
+                if (!string.IsNullOrWhiteSpace(trimmed) && seen.Add(trimmed))
+                {
+                    deduped.Add(trimmed);
+                }
+            }
+
+            await _commandRepository.SetLookupValuesAsync(command.LookupGroup, deduped, cancellationToken);
             return true;
         }
 

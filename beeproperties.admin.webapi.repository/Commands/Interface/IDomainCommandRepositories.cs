@@ -36,6 +36,15 @@ namespace beeproperties.admin.webapi.repository.Commands.Interface
     public interface IAuthCommandRepository
     {
         Task<AdminUserEntity> UpdateUserAsync(AdminUserEntity user, CancellationToken cancellationToken = default);
+        Task<AdminUserEntity?> EnsurePortalUserAsync(
+            string? email,
+            string? phone,
+            string passwordHash,
+            string fullName,
+            string role,
+            string? title = null,
+            bool isActive = true,
+            CancellationToken cancellationToken = default);
         Task AddActivityAsync(ActivityEntity activity, CancellationToken cancellationToken = default);
         Task SaveUserTokenAsync(string userIdOrKey, string refreshToken, DateTime expiresAt, CancellationToken cancellationToken = default);
     }

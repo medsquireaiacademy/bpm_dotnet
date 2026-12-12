@@ -575,6 +575,8 @@ namespace beeproperties.admin.webapi.services.Commands
             return false;
         }
 
+        public static string ComputePasswordHash(string password) => HashPassword(password);
+
         private static string HashPassword(string password)
         {
             using var sha = SHA256.Create();
