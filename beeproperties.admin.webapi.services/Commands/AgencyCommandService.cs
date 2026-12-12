@@ -28,24 +28,27 @@ namespace beeproperties.admin.webapi.services.Commands
             if (_authCommandRepository == null) return;
             if (string.Equals(agency.RegistrationStatus, "Draft", StringComparison.OrdinalIgnoreCase)) return;
 
-            var email = !string.IsNullOrWhiteSpace(agency.Contacts?.PrimaryContactEmail)
-                ? agency.Contacts.PrimaryContactEmail
+            var email = !string.IsNullOrWhiteSpace(agency.Agent?.Email)
+                ? agency.Agent.Email
                 : !string.IsNullOrWhiteSpace(agency.Email)
                 ? agency.Email
-                : agency.Agent?.Email;
-            var phone = !string.IsNullOrWhiteSpace(agency.Contacts?.PrimaryContactMobile)
-                ? agency.Contacts.PrimaryContactMobile
+                : agency.Contacts?.PrimaryContactEmail;
+            var phone = !string.IsNullOrWhiteSpace(agency.Agent?.Phone)
+                ? agency.Agent.Phone
                 : !string.IsNullOrWhiteSpace(agency.Phone)
                 ? agency.Phone
-                : agency.Agent?.Phone;
+                : agency.Contacts?.PrimaryContactMobile;
 
             if (string.IsNullOrWhiteSpace(email) && string.IsNullOrWhiteSpace(phone)) return;
 
-            var fullName = !string.IsNullOrWhiteSpace(agency.ContactPerson)
+            var agentName = $"{agency.Agent?.FirstName} {agency.Agent?.LastName}".Trim();
+            var fullName = !string.IsNullOrWhiteSpace(agentName)
+                ? agentName
+                : !string.IsNullOrWhiteSpace(agency.ContactPerson)
                 ? agency.ContactPerson
                 : !string.IsNullOrWhiteSpace(agency.Contacts?.PrimaryContactName)
                 ? agency.Contacts.PrimaryContactName
-                : $"{agency.Agent?.FirstName} {agency.Agent?.LastName}".Trim();
+                : agency.Name;
             if (string.IsNullOrWhiteSpace(fullName)) fullName = agency.Name;
 
             var defaultHash = AuthCommandService.ComputePasswordHash("welcome@123");
