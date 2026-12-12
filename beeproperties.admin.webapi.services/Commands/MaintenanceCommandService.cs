@@ -44,7 +44,7 @@ namespace beeproperties.admin.webapi.services.Commands
                 FloorId = command.FloorId,
                 FlatNumber = command.FlatNumber,
                 LocationDescription = command.LocationDescription,
-                ReportedBy = string.IsNullOrWhiteSpace(command.ReportedBy) ? "Facility Team" : command.ReportedBy.Trim(),
+                ReportedBy = string.IsNullOrWhiteSpace(command.ReportedBy) ? "Resident" : command.ReportedBy.Trim(),
                 Attachments = (command.Attachments ?? new List<MaintenanceAttachmentDto>())
                     .Where(a => a != null && !string.IsNullOrWhiteSpace(a.Url))
                     .Select((a, idx) => new MaintenanceAttachmentEntity
@@ -177,6 +177,7 @@ namespace beeproperties.admin.webapi.services.Commands
                 AssignedPersonnel = r.AssignedPersonnel ?? new List<string>(),
                 ScheduledDate = r.ScheduledDate,
                 ScheduledTime = r.ScheduledTime,
+                CreatedAt = DateTime.SpecifyKind(r.CreatedAt, DateTimeKind.Utc),
                 ResolutionNotes = r.ResolutionNotes,
                 CompletedDate = r.CompletedDate,
                 AdminFeedback = r.AdminFeedback.Select(f => new MaintenanceFeedbackDto
@@ -225,7 +226,8 @@ namespace beeproperties.admin.webapi.services.Commands
                 AssignedAgencyName = r.AssignedAgencyName,
                 AssignedPersonnel = r.AssignedPersonnel ?? new List<string>(),
                 ScheduledDate = r.ScheduledDate,
-                ScheduledTime = r.ScheduledTime
+                ScheduledTime = r.ScheduledTime,
+                CreatedAt = DateTime.SpecifyKind(r.CreatedAt, DateTimeKind.Utc)
             };
         }
     }

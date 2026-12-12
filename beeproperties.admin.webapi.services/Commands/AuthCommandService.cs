@@ -16,18 +16,21 @@ namespace beeproperties.admin.webapi.services.Commands
         private readonly IAuthCommandRepository _commandRepository;
         private readonly IAuthQueryRepository _queryRepository;
         private readonly IPortalRepository? _portalRepository;
+        private readonly IAgencyQueryRepository? _agencyQueryRepository;
         private readonly JwtSettings _jwtSettings;
 
         public AuthCommandService(
             IAuthCommandRepository commandRepository,
             IAuthQueryRepository queryRepository,
             JwtSettings? jwtSettings = null,
-            IPortalRepository? portalRepository = null)
+            IPortalRepository? portalRepository = null,
+            IAgencyQueryRepository? agencyQueryRepository = null)
         {
             _commandRepository = commandRepository;
             _queryRepository = queryRepository;
             _jwtSettings = jwtSettings ?? new JwtSettings();
             _portalRepository = portalRepository;
+            _agencyQueryRepository = agencyQueryRepository;
         }
 
         public async Task<AuthResponseDto?> LoginAsync(LoginCommand command, CancellationToken cancellationToken = default)
@@ -75,27 +78,62 @@ namespace beeproperties.admin.webapi.services.Commands
 
             if (user == null)
             {
-                if (matchedResident == null)
+                if (matchedResident != null)
                 {
-                    return null;
+                    var transientUser = new AdminUserEntity
+                    {
+                        Id = $"res-{matchedResident.Id}",
+                        Username = digits,
+                        Email = string.IsNullOrWhiteSpace(matchedResident.Email)
+                            ? $"resident.{digits}@beeproperty.com"
+                            : matchedResident.Email.Trim(),
+                        Name = string.IsNullOrWhiteSpace(matchedResident.FullName)
+                            ? $"Resident ({digits})"
+                            : matchedResident.FullName.Trim(),
+                        Role = "RESIDENT",
+                        Phone = digits,
+                        Title = "Resident"
+                    };
+
+                    return await IssueAuthResponseAsync(transientUser, matchedResident, isTransientResident: true, cancellationToken);
                 }
 
-                var transientUser = new AdminUserEntity
+                if (_agencyQueryRepository != null)
                 {
-                    Id = $"res-{matchedResident.Id}",
-                    Username = digits,
-                    Email = string.IsNullOrWhiteSpace(matchedResident.Email)
-                        ? $"resident.{digits}@beeproperty.com"
-                        : matchedResident.Email.Trim(),
-                    Name = string.IsNullOrWhiteSpace(matchedResident.FullName)
-                        ? $"Resident ({digits})"
-                        : matchedResident.FullName.Trim(),
-                    Role = "RESIDENT",
-                    Phone = digits,
-                    Title = "Resident"
-                };
+                    var agencies = await _agencyQueryRepository.GetAllAsync(cancellationToken);
+                    var matchedStaff = agencies
+                        .SelectMany(a => a.Personnel ?? new List<AgencyPersonnelEntity>())
+                        .FirstOrDefault(p =>
+                            !string.IsNullOrWhiteSpace(p.Name) &&
+                            string.Equals(ExtractLast10Digits(p.Phone), digits, StringComparison.Ordinal));
 
-                return await IssueAuthResponseAsync(transientUser, matchedResident, isTransientResident: true, cancellationToken);
+                    if (matchedStaff != null)
+                    {
+                        var roleLower = (matchedStaff.Role ?? string.Empty).ToLowerInvariant();
+                        var portalRole = (roleLower.Contains("supervisor") || roleLower.Contains("manager"))
+                            ? "AGENCY_SUPERVISOR"
+                            : "TECHNICIAN";
+
+                        var staffUser = new AdminUserEntity
+                        {
+                            Id = $"staff-{matchedStaff.Id}",
+                            Username = digits,
+                            Email = string.IsNullOrWhiteSpace(matchedStaff.Email)
+                                ? $"staff.{matchedStaff.Id}@beeproperty.com"
+                                : matchedStaff.Email.Trim(),
+                            Name = matchedStaff.Name.Trim(),
+                            Role = portalRole,
+                            Phone = digits,
+                            Title = string.IsNullOrWhiteSpace(matchedStaff.Role)
+                                ? "Maintenance Technician"
+                                : matchedStaff.Role.Trim()
+                        };
+
+                        return await IssueAuthResponseAsync(staffUser, null, isTransientResident: true, cancellationToken);
+                    }
+                }
+
+                return null;
             }
 
             user.LastLoginAt = DateTime.UtcNow;

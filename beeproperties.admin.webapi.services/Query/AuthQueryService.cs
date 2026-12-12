@@ -62,15 +62,22 @@ namespace beeproperties.admin.webapi.services.Query
                     return dto;
                 }
 
+                var claimName = ClaimStr("name") ?? "Resident";
+                var nameParts = claimName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                var claimInitials = nameParts.Length > 1
+                    ? $"{nameParts[0][0]}{nameParts[1][0]}".ToUpperInvariant()
+                    : claimName.Substring(0, Math.Min(2, claimName.Length)).ToUpperInvariant();
+
                 var fallbackDto = new AdminUserDto
                 {
                     Id = userId,
                     UserId = userId,
                     Username = ClaimStr("username") ?? email,
                     Email = email,
-                    Name = ClaimStr("name") ?? "Resident",
+                    Name = claimName,
                     Role = ClaimStr("role") ?? "RESIDENT",
-                    Initials = "RS",
+                    Initials = string.IsNullOrWhiteSpace(claimInitials) ? "RS" : claimInitials,
+                    Phone = ClaimStr("username") ?? string.Empty,
                     PropertyId = ClaimStr("propertyId") ?? "1",
                     HouseholdId = ClaimStr("householdId"),
                     FlatId = ClaimStr("flatId"),

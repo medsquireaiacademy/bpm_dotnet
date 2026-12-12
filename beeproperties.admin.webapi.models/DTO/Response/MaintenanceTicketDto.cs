@@ -25,6 +25,7 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public List<string> AssignedPersonnel { get; set; } = new();
         public string? ScheduledDate { get; set; }
         public string? ScheduledTime { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 
     public class MaintenanceAttachmentDto
