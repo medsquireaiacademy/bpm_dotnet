@@ -76,7 +76,39 @@ namespace beeproperties.admin.webapi.repository.Portal
         public string? PetDetails { get; set; }
         public string? EmergencyContactName { get; set; }
         public string? EmergencyContactPhone { get; set; }
+        public string? TenancyId { get; set; }
         public bool IsActive { get; set; }
+    }
+
+    public class PortalFlatTenancyDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string PropertyId { get; set; } = string.Empty;
+        public string PropertyName { get; set; } = string.Empty;
+        public string BlockCode { get; set; } = string.Empty;
+        public string BlockName { get; set; } = string.Empty;
+        public int FloorNumber { get; set; }
+        public string FlatId { get; set; } = string.Empty;
+        public string FlatNumber { get; set; } = string.Empty;
+        public int? OwnerResidentId { get; set; }
+        public string? OwnerUserId { get; set; }
+        public string? OwnerName { get; set; }
+        public string? OwnerPhone { get; set; }
+        public string ActionType { get; set; } = "ADD_TENANT";
+        public int? PreviousTenancyId { get; set; }
+        public int? TenantResidentId { get; set; }
+        public string TenantName { get; set; } = string.Empty;
+        public string TenantPhone { get; set; } = string.Empty;
+        public string? TenantEmail { get; set; }
+        public string? LeaseStartDate { get; set; }
+        public string? LeaseEndDate { get; set; }
+        public string? Notes { get; set; }
+        public string Status { get; set; } = "Pending";
+        public bool IsCurrentOccupant { get; set; }
+        public string? ReviewedBy { get; set; }
+        public DateTime? ReviewedAt { get; set; }
+        public string? ReviewNotes { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 
     public class PortalVehicleEntity
@@ -172,9 +204,13 @@ namespace beeproperties.admin.webapi.repository.Portal
         Task<PortalNotificationEntity> AddNotificationAsync(PortalNotificationEntity notification, CancellationToken ct = default);
         Task<bool> MarkNotificationReadAsync(string id, CancellationToken ct = default);
 
-        Task<List<PortalResidentDto>> GetResidentsAsync(string? propertyId, CancellationToken ct = default);
+        Task<List<PortalResidentDto>> GetResidentsAsync(string? propertyId, string? flatId = null, CancellationToken ct = default);
         Task<PortalResidentDto> SaveResidentAsync(PortalResidentDto resident, CancellationToken ct = default);
         Task<bool> DeleteResidentAsync(string id, CancellationToken ct = default);
+
+        Task<List<PortalFlatTenancyDto>> GetFlatTenanciesAsync(string? propertyId, string? flatId = null, string? status = null, CancellationToken ct = default);
+        Task<PortalFlatTenancyDto?> RequestFlatTenancyAsync(PortalFlatTenancyDto request, CancellationToken ct = default);
+        Task<bool> ReviewFlatTenancyAsync(string id, string status, string? reviewedBy, string? reviewNotes, CancellationToken ct = default);
 
         Task<List<PortalVehicleEntity>> GetVehiclesAsync(string? propertyId, string? flatNumber, CancellationToken ct = default);
         Task<PortalVehicleEntity> SaveVehicleAsync(PortalVehicleEntity vehicle, CancellationToken ct = default);
@@ -306,17 +342,99 @@ namespace beeproperties.admin.webapi.repository.Portal
             return affected > 0;
         }
 
-        public async Task<List<PortalResidentDto>> GetResidentsAsync(string? propertyId, CancellationToken ct = default)
+        private static int? ParseFlatId(string? flatId)
+        {
+            if (string.IsNullOrWhiteSpace(flatId)) return null;
+            var clean = flatId.Trim();
+            if (clean.StartsWith("flat-", StringComparison.OrdinalIgnoreCase))
+            {
+                clean = clean.Substring(5).Trim();
+            }
+            return int.TryParse(clean, out var parsed) && parsed > 0 ? parsed : null;
+        }
+
+        public async Task<List<PortalResidentDto>> GetResidentsAsync(string? propertyId, string? flatId = null, CancellationToken ct = default)
         {
             await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
-            var rows = await conn.QueryAsync<PortalResidentDto>(
-                new CommandDefinition("[Property].[usp_GetResidents]", new { PropertyIdOrKey = propertyId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
-            return rows.ToList();
+            var rows = (await conn.QueryAsync<PortalResidentDto>(
+                new CommandDefinition("[Property].[usp_GetResidents]", new { PropertyIdOrKey = propertyId }, commandType: CommandType.StoredProcedure, cancellationToken: ct))).ToList();
+            var parsedFlatId = ParseFlatId(flatId);
+            if (parsedFlatId.HasValue)
+            {
+                var target = parsedFlatId.Value.ToString();
+                rows = rows.Where(r => string.Equals(r.FlatId, target, StringComparison.OrdinalIgnoreCase)).ToList();
+            }
+            return rows;
         }
 
         public async Task<PortalResidentDto> SaveResidentAsync(PortalResidentDto resident, CancellationToken ct = default)
         {
             await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var parsedFlatId = ParseFlatId(resident.FlatId);
+            if (parsedFlatId.HasValue)
+            {
+                const string sql = @"
+SET NOCOUNT ON;
+IF NOT EXISTS (SELECT 1 FROM [Property].[Flats] WHERE [Id] = @FlatId AND [IsDeleted] = 0)
+BEGIN
+    RAISERROR(N'FlatId not found.', 16, 1);
+    RETURN;
+END
+
+INSERT INTO [Property].[Residents] ([FlatId], [ResidentType], [FullName], [Phone], [Email], [TenancyId], [IsActive], [CreatedBy], [UpdatedBy])
+VALUES (@FlatId, ISNULL(NULLIF(LTRIM(RTRIM(@ResidentType)), N''), N'Member'), @FullName, ISNULL(@Phone, N''), @Email, @TenancyId, 1, N'WebAPI', N'WebAPI');
+
+DECLARE @NewId INT = SCOPE_IDENTITY();
+
+DECLARE @CleanPhone NVARCHAR(50) = REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(LTRIM(RTRIM(ISNULL(@Phone, N''))), N' ', N''), N'+', N''), N'-', N''), N'(', N''), N')', N''), N'.', N'');
+IF LEN(@CleanPhone) >= 10 AND @CleanPhone NOT LIKE N'%[^0-9]%'
+BEGIN
+    DECLARE @Last10 NVARCHAR(10) = RIGHT(@CleanPhone, 10);
+    DECLARE @ResEmail NVARCHAR(250) = COALESCE(NULLIF(LTRIM(RTRIM(@Email)), N''), CONCAT(N'resident.', @Last10, N'@beeproperty.com'));
+    IF NOT EXISTS (
+        SELECT 1 FROM [Auth].[Users]
+        WHERE [IsDeleted] = 0
+          AND ([Username] = @Last10 OR [Email] = @ResEmail OR RIGHT(REPLACE(REPLACE(REPLACE(LTRIM(RTRIM(ISNULL([Phone], N''))), N' ', N''), N'+', N''), N'-', N''), 10) = @Last10)
+    )
+    BEGIN
+        INSERT INTO [Auth].[Users] ([Username], [Email], [PasswordHash], [Salt], [FullName], [Role], [Phone], [Title], [IsActive], [CreatedBy], [UpdatedBy])
+        VALUES (@Last10, @ResEmail, N'8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', N'default_salt', @FullName, N'RESIDENT', @Last10, ISNULL(NULLIF(LTRIM(RTRIM(@ResidentType)), N''), N'Resident'), 1, N'WebAPI', N'WebAPI');
+    END
+END
+
+SELECT
+    CAST(r.[Id] AS NVARCHAR(50)) AS [Id],
+    CAST(p.[Id] AS NVARCHAR(50)) AS [PropertyId],
+    p.[Name] AS [PropertyName],
+    b.[Code] AS [BlockCode],
+    b.[Name] AS [BlockName],
+    f.[FloorNumber],
+    CAST(fl.[Id] AS NVARCHAR(50)) AS [FlatId],
+    fl.[FlatNumber],
+    r.[ResidentType],
+    r.[FullName],
+    r.[Phone],
+    r.[Email],
+    CAST(r.[TenancyId] AS NVARCHAR(50)) AS [TenancyId],
+    r.[IsActive]
+FROM [Property].[Residents] r
+INNER JOIN [Property].[Flats] fl ON fl.[Id] = r.[FlatId]
+INNER JOIN [Property].[Floors] f ON f.[Id] = fl.[FloorId]
+INNER JOIN [Property].[Blocks] b ON b.[Id] = f.[BlockId]
+INNER JOIN [Property].[Properties] p ON p.[Id] = b.[PropertyId]
+WHERE r.[Id] = @NewId;";
+                return await conn.QuerySingleAsync<PortalResidentDto>(
+                    new CommandDefinition(sql, new
+                    {
+                        FlatId = parsedFlatId.Value,
+                        resident.ResidentType,
+                        resident.FullName,
+                        resident.Phone,
+                        resident.Email,
+                        TenancyId = int.TryParse(resident.TenancyId, out var tid) ? tid : (int?)null
+                    }, commandType: CommandType.Text, cancellationToken: ct));
+            }
+
             return await conn.QuerySingleAsync<PortalResidentDto>(
                 new CommandDefinition("[Property].[usp_SaveResident]", new
                 {
@@ -327,6 +445,58 @@ namespace beeproperties.admin.webapi.repository.Portal
                     resident.Phone,
                     resident.Email
                 }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<List<PortalFlatTenancyDto>> GetFlatTenanciesAsync(string? propertyId, string? flatId = null, string? status = null, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var parsedFlatId = ParseFlatId(flatId);
+            var rows = await conn.QueryAsync<PortalFlatTenancyDto>(
+                new CommandDefinition("[Property].[usp_GetFlatTenancies]", new
+                {
+                    PropertyIdOrKey = propertyId,
+                    FlatId = parsedFlatId,
+                    Status = status
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return rows.ToList();
+        }
+
+        public async Task<PortalFlatTenancyDto?> RequestFlatTenancyAsync(PortalFlatTenancyDto request, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var parsedFlatId = ParseFlatId(request.FlatId);
+            return await conn.QueryFirstOrDefaultAsync<PortalFlatTenancyDto>(
+                new CommandDefinition("[Property].[usp_RequestFlatTenancy]", new
+                {
+                    PropertyIdOrKey = request.PropertyId,
+                    FlatId = parsedFlatId,
+                    request.FlatNumber,
+                    request.OwnerUserId,
+                    request.OwnerName,
+                    request.OwnerPhone,
+                    ActionType = string.IsNullOrWhiteSpace(request.ActionType) ? "ADD_TENANT" : request.ActionType,
+                    request.PreviousTenancyId,
+                    request.TenantName,
+                    request.TenantPhone,
+                    request.TenantEmail,
+                    request.LeaseStartDate,
+                    request.LeaseEndDate,
+                    request.Notes
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<bool> ReviewFlatTenancyAsync(string id, string status, string? reviewedBy, string? reviewNotes, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            var affected = await conn.ExecuteScalarAsync<int>(
+                new CommandDefinition("[Property].[usp_ReviewFlatTenancy]", new
+                {
+                    IdOrKey = id,
+                    Status = status,
+                    ReviewedBy = reviewedBy,
+                    ReviewNotes = reviewNotes
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+            return affected > 0;
         }
 
         public async Task<bool> DeleteResidentAsync(string id, CancellationToken ct = default)

@@ -13,8 +13,16 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public string Title { get; set; } = string.Empty;
         public string PropertyId { get; set; } = "1";
         public string? HouseholdId { get; set; }
+        public string? FlatId { get; set; }
         public string? FlatNumber { get; set; }
         public string? ApartmentName { get; set; }
+        public string? OccupantType { get; set; }
+        public bool IsTemporaryOwner { get; set; }
+        public bool IsOwnerPrivacyRestricted { get; set; }
+        public string? ActiveTenancyId { get; set; }
+        public string? ActiveTenantName { get; set; }
+        public string? ActiveTenantPhone { get; set; }
+        public bool CanManageTenant { get; set; }
         public string? Token { get; set; }
     }
 

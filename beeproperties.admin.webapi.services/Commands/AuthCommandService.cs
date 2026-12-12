@@ -68,7 +68,7 @@ namespace beeproperties.admin.webapi.services.Commands
             PortalResidentDto? matchedResident = null;
             if (_portalRepository != null)
             {
-                var residents = await _portalRepository.GetResidentsAsync(null, cancellationToken);
+                var residents = await _portalRepository.GetResidentsAsync(null, null, cancellationToken);
                 matchedResident = residents.FirstOrDefault(r =>
                     r.IsActive && string.Equals(ExtractLast10Digits(r.Phone), digits, StringComparison.Ordinal));
             }
@@ -104,6 +104,94 @@ namespace beeproperties.admin.webapi.services.Commands
             return await IssueAuthResponseAsync(user, matchedResident, isTransientResident: false, cancellationToken);
         }
 
+        public static async Task ApplyTenancyContextAsync(
+            IPortalRepository? portalRepository,
+            AdminUserDto dto,
+            PortalResidentDto? matchedResident,
+            string? phoneOrUsername,
+            CancellationToken cancellationToken = default)
+        {
+            if (!string.Equals(dto.Role, "RESIDENT", StringComparison.OrdinalIgnoreCase))
+            {
+                dto.OccupantType = dto.Role;
+                dto.IsTemporaryOwner = false;
+                dto.IsOwnerPrivacyRestricted = false;
+                dto.CanManageTenant = false;
+                return;
+            }
+
+            if (portalRepository == null)
+            {
+                dto.OccupantType = "OWNER";
+                dto.IsTemporaryOwner = false;
+                dto.IsOwnerPrivacyRestricted = false;
+                dto.CanManageTenant = true;
+                return;
+            }
+
+            var flatId = !string.IsNullOrWhiteSpace(dto.FlatId)
+                ? dto.FlatId
+                : (!string.IsNullOrWhiteSpace(dto.HouseholdId) && dto.HouseholdId.StartsWith("flat-", StringComparison.OrdinalIgnoreCase)
+                    ? dto.HouseholdId.Substring(5)
+                    : null);
+            var userDigits = ExtractLast10Digits(phoneOrUsername ?? dto.Phone ?? dto.Username);
+
+            if (matchedResident == null && !string.IsNullOrWhiteSpace(flatId))
+            {
+                var flatResidents = await portalRepository.GetResidentsAsync(dto.PropertyId, flatId, cancellationToken);
+                matchedResident = flatResidents.FirstOrDefault(r =>
+                    r.IsActive &&
+                    ((!string.IsNullOrWhiteSpace(r.Email) && !string.IsNullOrWhiteSpace(dto.Email) && string.Equals(r.Email.Trim(), dto.Email.Trim(), StringComparison.OrdinalIgnoreCase)) ||
+                     (!string.IsNullOrWhiteSpace(userDigits) && string.Equals(ExtractLast10Digits(r.Phone), userDigits, StringComparison.Ordinal))));
+            }
+
+            PortalFlatTenancyDto? activeTenancy = null;
+            if (!string.IsNullOrWhiteSpace(flatId))
+            {
+                var tenancies = await portalRepository.GetFlatTenanciesAsync(dto.PropertyId, flatId, "Approved", cancellationToken);
+                activeTenancy = tenancies.FirstOrDefault(t => t.IsCurrentOccupant);
+            }
+
+            var resType = matchedResident?.ResidentType?.Trim() ?? string.Empty;
+            var isTenantRole = resType.Equals("Tenant", StringComparison.OrdinalIgnoreCase) || !string.IsNullOrWhiteSpace(matchedResident?.TenancyId);
+
+            if (activeTenancy != null)
+            {
+                var tenantDigits = ExtractLast10Digits(activeTenancy.TenantPhone);
+                var matchesActiveTenant = isTenantRole || (!string.IsNullOrWhiteSpace(userDigits) && !string.IsNullOrWhiteSpace(tenantDigits) && string.Equals(userDigits, tenantDigits, StringComparison.Ordinal));
+                dto.ActiveTenancyId = activeTenancy.Id;
+                dto.ActiveTenantName = activeTenancy.TenantName;
+                dto.ActiveTenantPhone = activeTenancy.TenantPhone;
+
+                if (matchesActiveTenant)
+                {
+                    dto.OccupantType = "TENANT";
+                    dto.IsTemporaryOwner = true;
+                    dto.IsOwnerPrivacyRestricted = false;
+                    dto.CanManageTenant = false;
+                }
+                else
+                {
+                    dto.OccupantType = "OWNER_RENTED_OUT";
+                    dto.IsTemporaryOwner = false;
+                    dto.IsOwnerPrivacyRestricted = true;
+                    dto.CanManageTenant = string.IsNullOrWhiteSpace(resType) ||
+                        resType.Contains("Owner", StringComparison.OrdinalIgnoreCase) ||
+                        resType.Contains("Head", StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            else
+            {
+                dto.ActiveTenancyId = null;
+                dto.ActiveTenantName = null;
+                dto.ActiveTenantPhone = null;
+                dto.OccupantType = isTenantRole ? "TENANT" : "OWNER";
+                dto.IsTemporaryOwner = isTenantRole;
+                dto.IsOwnerPrivacyRestricted = false;
+                dto.CanManageTenant = !isTenantRole;
+            }
+        }
+
         private async Task<AuthResponseDto> IssueAuthResponseAsync(
             AdminUserEntity user,
             PortalResidentDto? matchedResident,
@@ -112,7 +200,7 @@ namespace beeproperties.admin.webapi.services.Commands
         {
             if (matchedResident == null && _portalRepository != null)
             {
-                var residents = await _portalRepository.GetResidentsAsync(null, cancellationToken);
+                var residents = await _portalRepository.GetResidentsAsync(null, null, cancellationToken);
                 var userDigits = ExtractLast10Digits(user.Phone);
                 matchedResident = residents.FirstOrDefault(r =>
                     r.IsActive &&
@@ -124,12 +212,21 @@ namespace beeproperties.admin.webapi.services.Commands
             var flatNumber = !string.IsNullOrWhiteSpace(matchedResident?.FlatNumber)
                 ? matchedResident.FlatNumber
                 : (string.Equals(user.Role, "RESIDENT", StringComparison.OrdinalIgnoreCase) ? "202" : null);
+            var flatId = matchedResident?.FlatId;
             var householdId = !string.IsNullOrWhiteSpace(matchedResident?.FlatId)
                 ? $"flat-{matchedResident.FlatId}"
                 : (!string.IsNullOrWhiteSpace(flatNumber) ? $"flat-{flatNumber}" : null);
             var apartmentName = !string.IsNullOrWhiteSpace(matchedResident?.PropertyName)
                 ? matchedResident.PropertyName
                 : "Bee Royal Heights";
+
+            var tempDto = MapUserToDto(user);
+            tempDto.PropertyId = propertyId;
+            tempDto.HouseholdId = householdId;
+            tempDto.FlatId = flatId;
+            tempDto.FlatNumber = flatNumber;
+            tempDto.ApartmentName = apartmentName;
+            await ApplyTenancyContextAsync(_portalRepository, tempDto, matchedResident, user.Phone, cancellationToken);
 
             var accessToken = GenerateJwtToken(
                 new Dictionary<string, object?>
@@ -142,8 +239,14 @@ namespace beeproperties.admin.webapi.services.Commands
                     ["role"] = user.Role,
                     ["propertyId"] = propertyId,
                     ["householdId"] = householdId,
+                    ["flatId"] = flatId,
                     ["flatNumber"] = flatNumber,
-                    ["apartmentName"] = apartmentName
+                    ["apartmentName"] = apartmentName,
+                    ["occupantType"] = tempDto.OccupantType,
+                    ["isTemporaryOwner"] = tempDto.IsTemporaryOwner ? "true" : "false",
+                    ["isOwnerPrivacyRestricted"] = tempDto.IsOwnerPrivacyRestricted ? "true" : "false",
+                    ["activeTenancyId"] = tempDto.ActiveTenancyId,
+                    ["canManageTenant"] = tempDto.CanManageTenant ? "true" : "false"
                 },
                 _jwtSettings.Secret,
                 TimeSpan.FromHours(_jwtSettings.ExpiresHours));
@@ -181,8 +284,16 @@ namespace beeproperties.admin.webapi.services.Commands
             var dto = MapUserToDto(user, accessToken);
             dto.PropertyId = propertyId;
             dto.HouseholdId = householdId;
+            dto.FlatId = flatId;
             dto.FlatNumber = flatNumber;
             dto.ApartmentName = apartmentName;
+            dto.OccupantType = tempDto.OccupantType;
+            dto.IsTemporaryOwner = tempDto.IsTemporaryOwner;
+            dto.IsOwnerPrivacyRestricted = tempDto.IsOwnerPrivacyRestricted;
+            dto.ActiveTenancyId = tempDto.ActiveTenancyId;
+            dto.ActiveTenantName = tempDto.ActiveTenantName;
+            dto.ActiveTenantPhone = tempDto.ActiveTenantPhone;
+            dto.CanManageTenant = tempDto.CanManageTenant;
 
             return new AuthResponseDto
             {

@@ -107,9 +107,9 @@ namespace beeproperties.admin.webapi.Controllers
         // ==========================================
         [HttpGet("Property/residents")]
         [HttpGet("Property/{id}/residents")]
-        public async Task<IActionResult> GetResidents([FromRoute] string? id, CancellationToken ct = default)
+        public async Task<IActionResult> GetResidents([FromRoute] string? id, [FromQuery] string? flatId = null, CancellationToken ct = default)
         {
-            var data = await _portalRepository.GetResidentsAsync(id, ct);
+            var data = await _portalRepository.GetResidentsAsync(id, flatId, ct);
             return Ok(new SuccessResponse<List<PortalResidentDto>>(data, "Residents retrieved."));
         }
 
@@ -127,6 +127,107 @@ namespace beeproperties.admin.webapi.Controllers
         {
             var ok = await _portalRepository.DeleteResidentAsync(residentId, ct);
             return ok ? Ok(new SuccessResponse("Resident removed.")) : NotFound(new SuccessResponse("Resident not found.", 404) { Success = false });
+        }
+
+        // ==========================================
+        // Flat Tenancy Management (Owner Add/Replace/Remove Tenant -> RWA Approval)
+        // ==========================================
+        [HttpGet("Property/tenancies")]
+        [HttpGet("Property/{id}/tenancies")]
+        public async Task<IActionResult> GetFlatTenancies(
+            [FromRoute] string? id,
+            [FromQuery] string? flatId = null,
+            [FromQuery] string? status = null,
+            CancellationToken ct = default)
+        {
+            var data = await _portalRepository.GetFlatTenanciesAsync(id, flatId, status, ct);
+            return Ok(new SuccessResponse<List<PortalFlatTenancyDto>>(data, "Flat tenancies retrieved."));
+        }
+
+        [HttpPost("Property/tenancies")]
+        [HttpPost("Property/{id}/tenancies")]
+        public async Task<IActionResult> RequestFlatTenancy(
+            [FromRoute] string? id,
+            [FromBody] PortalFlatTenancyDto body,
+            CancellationToken ct = default)
+        {
+            if (!string.IsNullOrWhiteSpace(id)) body.PropertyId = id;
+            var data = await _portalRepository.RequestFlatTenancyAsync(body, ct);
+
+            var action = (body.ActionType ?? "ADD_TENANT").Trim().ToUpperInvariant();
+            if (action != "REMOVE_TENANT")
+            {
+                await _portalRepository.AddNotificationAsync(new PortalNotificationEntity
+                {
+                    PropertyId = data?.PropertyId ?? body.PropertyId,
+                    TargetPortal = "RWA",
+                    Title = action == "REPLACE_TENANT" ? "Tenant Replacement Approval Required" : "New Tenant Approval Required",
+                    Message = $"Flat {data?.FlatNumber ?? body.FlatNumber} owner requested RWA approval for tenant {body.TenantName} ({body.TenantPhone}).",
+                    NotificationType = "approval",
+                    RelatedType = "FlatTenancy",
+                    RelatedId = data?.Id
+                }, ct);
+            }
+            else
+            {
+                await _portalRepository.AddNotificationAsync(new PortalNotificationEntity
+                {
+                    PropertyId = data?.PropertyId ?? body.PropertyId,
+                    TargetPortal = "RWA",
+                    Title = "Tenant Vacated by Owner",
+                    Message = $"Flat {data?.FlatNumber ?? body.FlatNumber} owner removed previous tenant and reclaimed flat control.",
+                    NotificationType = "info",
+                    RelatedType = "FlatTenancy",
+                    RelatedId = data?.Id
+                }, ct);
+            }
+
+            return Ok(new SuccessResponse<PortalFlatTenancyDto?>(
+                data,
+                action == "REMOVE_TENANT"
+                    ? "Previous tenant removed and flat ownership restored."
+                    : "Tenant request submitted for RWA approval."));
+        }
+
+        public sealed class ReviewTenancyBody
+        {
+            public string Status { get; set; } = "Approved";
+            public string? ReviewedBy { get; set; }
+            public string? ReviewNotes { get; set; }
+        }
+
+        [HttpPatch("Property/tenancies/{tenancyId}/review")]
+        public async Task<IActionResult> ReviewFlatTenancy(
+            [FromRoute] string tenancyId,
+            [FromBody] ReviewTenancyBody body,
+            CancellationToken ct = default)
+        {
+            var ok = await _portalRepository.ReviewFlatTenancyAsync(tenancyId, body.Status, body.ReviewedBy, body.ReviewNotes, ct);
+            if (!ok)
+            {
+                return NotFound(new SuccessResponse("Tenancy request not found.", 404) { Success = false });
+            }
+
+            if (string.Equals(body.Status, "Approved", StringComparison.OrdinalIgnoreCase))
+            {
+                var matches = await _portalRepository.GetFlatTenanciesAsync(null, null, null, ct);
+                var approved = matches.FirstOrDefault(t => string.Equals(t.Id, tenancyId, StringComparison.OrdinalIgnoreCase));
+                if (approved != null)
+                {
+                    await _portalRepository.AddNotificationAsync(new PortalNotificationEntity
+                    {
+                        PropertyId = approved.PropertyId,
+                        TargetPortal = "Resident",
+                        Title = $"Tenant Approved for Flat {approved.FlatNumber}",
+                        Message = $"{approved.TenantName} has been approved by RWA as temporary owner of Flat {approved.FlatNumber}. All flat service and gate requests are now active under the tenant.",
+                        NotificationType = "info",
+                        RelatedType = "FlatTenancy",
+                        RelatedId = approved.Id
+                    }, ct);
+                }
+            }
+
+            return Ok(new SuccessResponse("Tenancy request reviewed successfully."));
         }
 
         [HttpGet("Property/vehicles")]

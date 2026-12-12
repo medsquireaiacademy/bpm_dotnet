@@ -1,6 +1,7 @@
 using beeproperties.admin.webapi.models.DTO.Response;
 using beeproperties.admin.webapi.models.Models.Commands;
 using beeproperties.admin.webapi.models.Models.Query;
+using beeproperties.admin.webapi.repository.Portal;
 using beeproperties.admin.webapi.repository.Query.Interface;
 using beeproperties.admin.webapi.services.Commands;
 using beeproperties.admin.webapi.services.Query.Interface;
@@ -10,12 +11,17 @@ namespace beeproperties.admin.webapi.services.Query
     public class AuthQueryService : IAuthQueryService
     {
         private readonly IAuthQueryRepository _queryRepository;
+        private readonly IPortalRepository? _portalRepository;
         private readonly JwtSettings _jwtSettings;
 
-        public AuthQueryService(IAuthQueryRepository queryRepository, JwtSettings? jwtSettings = null)
+        public AuthQueryService(
+            IAuthQueryRepository queryRepository,
+            JwtSettings? jwtSettings = null,
+            IPortalRepository? portalRepository = null)
         {
             _queryRepository = queryRepository;
             _jwtSettings = jwtSettings ?? new JwtSettings();
+            _portalRepository = portalRepository;
         }
 
         public async Task<AdminUserDto?> GetCurrentUserAsync(GetCurrentUserQuery query, CancellationToken cancellationToken = default)
@@ -49,12 +55,14 @@ namespace beeproperties.admin.webapi.services.Query
                     var dto = AuthCommandService.MapUserToDto(sqlUser);
                     dto.PropertyId = ClaimStr("propertyId") ?? "1";
                     dto.HouseholdId = ClaimStr("householdId");
+                    dto.FlatId = ClaimStr("flatId");
                     dto.FlatNumber = ClaimStr("flatNumber");
                     dto.ApartmentName = ClaimStr("apartmentName");
+                    await AuthCommandService.ApplyTenancyContextAsync(_portalRepository, dto, null, sqlUser.Phone ?? dto.Phone, cancellationToken);
                     return dto;
                 }
 
-                return new AdminUserDto
+                var fallbackDto = new AdminUserDto
                 {
                     Id = userId,
                     UserId = userId,
@@ -65,9 +73,12 @@ namespace beeproperties.admin.webapi.services.Query
                     Initials = "RS",
                     PropertyId = ClaimStr("propertyId") ?? "1",
                     HouseholdId = ClaimStr("householdId"),
+                    FlatId = ClaimStr("flatId"),
                     FlatNumber = ClaimStr("flatNumber"),
                     ApartmentName = ClaimStr("apartmentName")
                 };
+                await AuthCommandService.ApplyTenancyContextAsync(_portalRepository, fallbackDto, null, ClaimStr("username") ?? email, cancellationToken);
+                return fallbackDto;
             }
 
             var user = await _queryRepository.GetUserByUsernameAsync("admin", cancellationToken) ??
