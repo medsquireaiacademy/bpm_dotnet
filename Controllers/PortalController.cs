@@ -19,9 +19,9 @@ namespace beeproperties.admin.webapi.Controllers
         // Community Amenities, Bookings & Announcements
         // ==========================================
         [HttpGet("Community/amenities")]
-        public async Task<IActionResult> GetAmenities([FromQuery] string? communityId, CancellationToken ct = default)
+        public async Task<IActionResult> GetAmenities([FromQuery] string? communityId, [FromQuery] string? propertyId, CancellationToken ct = default)
         {
-            var data = await _portalRepository.GetAmenitiesAsync(communityId, ct);
+            var data = await _portalRepository.GetAmenitiesAsync(communityId, propertyId, ct);
             return Ok(new SuccessResponse<object>(data, "Amenities retrieved."));
         }
 

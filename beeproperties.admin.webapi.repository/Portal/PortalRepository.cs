@@ -192,7 +192,7 @@ namespace beeproperties.admin.webapi.repository.Portal
 
     public interface IPortalRepository
     {
-        Task<List<CommunityAmenityEntity>> GetAmenitiesAsync(string? communityId, CancellationToken ct = default);
+        Task<List<CommunityAmenityEntity>> GetAmenitiesAsync(string? communityId, string? propertyId = null, CancellationToken ct = default);
         Task<List<PortalAmenityBookingEntity>> GetAmenityBookingsAsync(string? propertyId, CancellationToken ct = default);
         Task<PortalAmenityBookingEntity> SaveAmenityBookingAsync(string? id, PortalAmenityBookingEntity booking, CancellationToken ct = default);
 
@@ -242,11 +242,11 @@ namespace beeproperties.admin.webapi.repository.Portal
             _connectionFactory = connectionFactory;
         }
 
-        public async Task<List<CommunityAmenityEntity>> GetAmenitiesAsync(string? communityId, CancellationToken ct = default)
+        public async Task<List<CommunityAmenityEntity>> GetAmenitiesAsync(string? communityId, string? propertyId = null, CancellationToken ct = default)
         {
             await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
             var rows = await conn.QueryAsync<CommunityAmenityEntity>(
-                new CommandDefinition("[Community].[usp_GetAmenities]", new { CommunityIdOrKey = communityId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+                new CommandDefinition("[Community].[usp_GetAmenities]", new { CommunityIdOrKey = communityId, PropertyIdOrKey = propertyId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
             return rows.ToList();
         }
 
