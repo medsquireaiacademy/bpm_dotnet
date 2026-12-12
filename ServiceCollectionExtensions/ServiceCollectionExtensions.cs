@@ -122,6 +122,7 @@ namespace beeproperties.admin.webapi.ServiceCollectionExtensions
                     .AddScoped<ISaveRwaHandler, SaveRwaHandler>()
                     .AddScoped<IUpdateRwaStatusHandler, UpdateRwaStatusHandler>()
                     .AddScoped<IAddRwaCommitteeMemberHandler, AddRwaCommitteeMemberHandler>()
+                    .AddScoped<IUpdateRwaCommitteeMemberHandler, UpdateRwaCommitteeMemberHandler>()
                     .AddScoped<IDeleteRwaCommitteeMemberHandler, DeleteRwaCommitteeMemberHandler>()
                     .AddScoped<IGetAllPropertiesHandler, GetAllPropertiesHandler>()
                     .AddScoped<IGetPropertyByIdHandler, GetPropertyByIdHandler>()

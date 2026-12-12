@@ -27,6 +27,7 @@ namespace beeproperties.admin.webapi.services.Commands.Interface
         Task<RwaDetailResponseDto?> SaveRwaAsync(SaveRwaDetailsCommand command, CancellationToken cancellationToken = default);
         Task<bool> UpdateRwaStatusAsync(UpdateRwaStatusCommand command, CancellationToken cancellationToken = default);
         Task<RwaCommitteeMemberDto?> AddRwaCommitteeMemberAsync(AddRwaCommitteeMemberCommand command, CancellationToken cancellationToken = default);
+        Task<RwaCommitteeMemberDto?> UpdateRwaCommitteeMemberAsync(UpdateRwaCommitteeMemberCommand command, CancellationToken cancellationToken = default);
         Task<bool> DeleteRwaCommitteeMemberAsync(DeleteRwaCommitteeMemberCommand command, CancellationToken cancellationToken = default);
     }
 

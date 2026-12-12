@@ -225,6 +225,19 @@ namespace beeproperties.admin.webapi.Handler.Command
             _service.AddRwaCommitteeMemberAsync(command, cancellationToken);
     }
 
+    public interface IUpdateRwaCommitteeMemberHandler
+    {
+        Task<RwaCommitteeMemberDto?> HandleAsync(UpdateRwaCommitteeMemberCommand command, CancellationToken cancellationToken = default);
+    }
+
+    public class UpdateRwaCommitteeMemberHandler : IUpdateRwaCommitteeMemberHandler
+    {
+        private readonly IPropertyCommandService _service;
+        public UpdateRwaCommitteeMemberHandler(IPropertyCommandService service) => _service = service;
+        public Task<RwaCommitteeMemberDto?> HandleAsync(UpdateRwaCommitteeMemberCommand command, CancellationToken cancellationToken = default) =>
+            _service.UpdateRwaCommitteeMemberAsync(command, cancellationToken);
+    }
+
     public interface IDeleteRwaCommitteeMemberHandler
     {
         Task<bool> HandleAsync(DeleteRwaCommitteeMemberCommand command, CancellationToken cancellationToken = default);

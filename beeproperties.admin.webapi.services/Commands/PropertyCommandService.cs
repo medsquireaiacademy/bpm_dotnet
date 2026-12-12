@@ -480,10 +480,7 @@ namespace beeproperties.admin.webapi.services.Commands
                     Role = c.Role,
                     Flat = c.Flat,
                     Phone = c.Phone,
-                    Email = c.Email ?? string.Empty,
-                    Status = string.Equals(c.Status, "Inactive", StringComparison.OrdinalIgnoreCase) ? "Inactive" : "Active",
-                    MembershipStartDate = c.MembershipStartDate,
-                    MembershipEndDate = c.MembershipEndDate
+                    Email = c.Email ?? string.Empty
                 }).ToList()
             };
 
@@ -523,40 +520,25 @@ namespace beeproperties.admin.webapi.services.Commands
             var member = new PropertyRwaMemberEntity
             {
                 Id = $"comm-{DateTime.UtcNow.Ticks}",
-                PropertyId = string.IsNullOrWhiteSpace(command.MemberPropertyId) ? property.Id : command.MemberPropertyId,
-                PropertyName = string.IsNullOrWhiteSpace(command.PropertyName) ? property.Name : command.PropertyName,
-                BlockId = command.BlockId,
-                BlockName = command.BlockName,
                 Name = command.Name.Trim(),
                 Role = command.Role.Trim(),
                 Flat = command.Flat.Trim(),
                 Phone = command.Phone.Trim(),
-                Email = command.Email ?? string.Empty,
-                Status = string.Equals(command.Status, "Inactive", StringComparison.OrdinalIgnoreCase) ? "Inactive" : "Active",
-                MembershipStartDate = command.MembershipStartDate,
-                MembershipEndDate = command.MembershipEndDate
+                Email = command.Email ?? string.Empty
             };
 
             property.Rwa.Committee.Add(member);
             property.Rwa.TotalMembers = property.Rwa.Committee.Count;
             await _commandRepository.UpdatePropertyAsync(property, cancellationToken);
-            await ProvisionRwaMemberUsersAsync(property.Name, new[] { member }, cancellationToken);
 
             return new RwaCommitteeMemberDto
             {
                 Id = member.Id,
-                PropertyId = member.PropertyId,
-                PropertyName = member.PropertyName,
-                BlockId = member.BlockId,
-                BlockName = member.BlockName,
                 Name = member.Name,
                 Role = member.Role,
                 Flat = member.Flat,
                 Phone = member.Phone,
-                Email = member.Email,
-                Status = member.Status,
-                MembershipStartDate = member.MembershipStartDate,
-                MembershipEndDate = member.MembershipEndDate
+                Email = member.Email
             };
         }
 
@@ -729,18 +711,11 @@ namespace beeproperties.admin.webapi.services.Commands
                 Committee = r.Committee.Select(c => new RwaCommitteeMemberDto
                 {
                     Id = c.Id,
-                    PropertyId = c.PropertyId,
-                    PropertyName = c.PropertyName,
-                    BlockId = c.BlockId,
-                    BlockName = c.BlockName,
                     Name = c.Name,
                     Role = c.Role,
                     Flat = c.Flat,
                     Phone = c.Phone,
-                    Email = c.Email,
-                    Status = string.IsNullOrWhiteSpace(c.Status) ? "Active" : c.Status,
-                    MembershipStartDate = c.MembershipStartDate,
-                    MembershipEndDate = c.MembershipEndDate
+                    Email = c.Email
                 }).ToList()
             };
         }

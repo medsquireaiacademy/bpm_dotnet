@@ -1,3 +1,4 @@
+using beeproperties.admin.webapi.models.DTO.Response;
 using beeproperties.admin.webapi.repository.Entities;
 
 namespace beeproperties.admin.webapi.repository.Commands.Interface
@@ -7,6 +8,16 @@ namespace beeproperties.admin.webapi.repository.Commands.Interface
         Task<PropertyEntity> AddPropertyAsync(PropertyEntity property, CancellationToken cancellationToken = default);
         Task<PropertyEntity?> UpdatePropertyAsync(PropertyEntity property, CancellationToken cancellationToken = default);
         Task<bool> DeletePropertyAsync(string id, CancellationToken cancellationToken = default);
+        Task<RwaCommitteeMemberDto?> UpdateRwaCommitteeMemberAsync(
+            string propertyId,
+            string memberId,
+            string name,
+            string role,
+            string? flat,
+            string? phone,
+            string? email,
+            string? imageUrl,
+            CancellationToken cancellationToken = default);
     }
 
     public interface IMaintenanceCommandRepository

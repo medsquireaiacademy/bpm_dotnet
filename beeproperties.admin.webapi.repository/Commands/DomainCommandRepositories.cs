@@ -1,5 +1,6 @@
 using System.Data;
 using System.Text.Json;
+using beeproperties.admin.webapi.models.DTO.Response;
 using beeproperties.admin.webapi.repository.Commands.Interface;
 using beeproperties.admin.webapi.repository.Context;
 using beeproperties.admin.webapi.repository.Entities;
@@ -36,6 +37,37 @@ namespace beeproperties.admin.webapi.repository.Commands
             var affected = await conn.ExecuteScalarAsync<int>(
                 new CommandDefinition("[Property].[usp_DeleteProperty]", new { IdOrKey = id }, commandType: CommandType.StoredProcedure, cancellationToken: cancellationToken));
             return affected > 0;
+        }
+
+        public async Task<RwaCommitteeMemberDto?> UpdateRwaCommitteeMemberAsync(
+            string propertyId,
+            string memberId,
+            string name,
+            string role,
+            string? flat,
+            string? phone,
+            string? email,
+            string? imageUrl,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(propertyId) || string.IsNullOrWhiteSpace(memberId)) return null;
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+            return await conn.QueryFirstOrDefaultAsync<RwaCommitteeMemberDto>(
+                new CommandDefinition(
+                    "[Property].[usp_UpdateRwaCommitteeMember]",
+                    new
+                    {
+                        PropertyIdOrKey = propertyId,
+                        MemberIdOrKey = memberId,
+                        Name = name,
+                        Role = role,
+                        Flat = flat,
+                        Phone = phone,
+                        Email = email,
+                        ImageUrl = imageUrl
+                    },
+                    commandType: CommandType.StoredProcedure,
+                    cancellationToken: cancellationToken));
         }
 
         private async Task<PropertyEntity?> SaveInternalAsync(string? idOrKey, PropertyEntity property, CancellationToken cancellationToken)

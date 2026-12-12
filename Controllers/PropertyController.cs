@@ -369,6 +369,22 @@ namespace beeproperties.admin.webapi.Controllers
             return Ok(new SuccessResponse<RwaCommitteeMemberDto>(data, "Committee member added."));
         }
 
+        [HttpPut("{id}/rwa/committee/{memberId}")]
+        [ProducesResponseType(typeof(SuccessResponse<RwaCommitteeMemberDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> UpdateCommitteeMember(
+            [FromRoute] string id,
+            [FromRoute] string memberId,
+            [FromBody] UpdateRwaCommitteeMemberCommand command,
+            [FromServices] IUpdateRwaCommitteeMemberHandler handler,
+            CancellationToken cancellationToken)
+        {
+            command.PropertyId = id;
+            command.MemberId = memberId;
+            var data = await handler.HandleAsync(command, cancellationToken);
+            if (data == null) return NotFound(new SuccessResponse("Committee member not found.", StatusCodes.Status404NotFound) { Success = false });
+            return Ok(new SuccessResponse<RwaCommitteeMemberDto>(data, "Committee member updated."));
+        }
+
         [HttpDelete("{id}/rwa/committee/{memberId}")]
         [ProducesResponseType(typeof(SuccessResponse), StatusCodes.Status200OK)]
         public async Task<IActionResult> DeleteCommitteeMember(

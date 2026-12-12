@@ -209,10 +209,7 @@ namespace beeproperties.admin.webapi.repository.Helpers
                     Role = m.Role,
                     Flat = m.Flat,
                     Phone = m.Phone,
-                    Email = m.Email,
-                    Status = string.IsNullOrWhiteSpace(m.Status) ? "Active" : m.Status,
-                    MembershipStartDate = m.MembershipStartDate,
-                    MembershipEndDate = m.MembershipEndDate
+                    Email = m.Email
                 }).ToList());
 
             var rwaByProp = rwaRows.ToDictionary(r => r.PropertyDbId, r =>
@@ -759,9 +756,6 @@ namespace beeproperties.admin.webapi.repository.Helpers
             public string Flat { get; set; } = string.Empty;
             public string Phone { get; set; } = string.Empty;
             public string? Email { get; set; }
-            public string Status { get; set; } = "Active";
-            public string? MembershipStartDate { get; set; }
-            public string? MembershipEndDate { get; set; }
         }
 
         private sealed class AgencyRow
@@ -802,6 +796,7 @@ namespace beeproperties.admin.webapi.repository.Helpers
             public string CurrentShift { get; set; } = string.Empty;
             public string Phone { get; set; } = string.Empty;
             public string? Email { get; set; }
+            public string? ImageUrl { get; set; }
         }
 
         private sealed class AgencyServiceRow
