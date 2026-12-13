@@ -44,26 +44,30 @@ namespace beeproperties.admin.webapi.services.Commands
             var sourceCode = isRwa ? "R" : "O";
             var yy = DateTime.UtcNow.ToString("yy");
 
+            var requestedStatus = string.Equals(command.Status?.Trim(), "Draft", StringComparison.OrdinalIgnoreCase)
+                ? "Draft"
+                : "Reported";
+
             var entity = new MaintenanceRequestEntity
             {
                 Id = string.IsNullOrWhiteSpace(command.Id) ? $"maint-{DateTime.UtcNow.Ticks}" : command.Id.Trim(),
                 TicketNumber = $"CO-{yy}-{sourceCode}{nextSeq:D5}",
-                Title = command.Title.Trim(),
-                Description = command.Description.Trim(),
-                Category = command.Category.Trim(),
-                Priority = command.Priority ?? "Medium",
-                Status = "Reported",
+                Title = (command.Title ?? string.Empty).Trim(),
+                Description = (command.Description ?? string.Empty).Trim(),
+                Category = (command.Category ?? string.Empty).Trim(),
+                Priority = string.IsNullOrWhiteSpace(command.Priority) ? "Normal" : command.Priority.Trim(),
+                Status = requestedStatus,
                 ReportedDate = string.IsNullOrWhiteSpace(command.ReportedDate)
                     ? DateTime.UtcNow.ToString("yyyy-MM-dd")
                     : command.ReportedDate.Trim(),
-                PropertyId = command.ApartmentId,
-                PropertyName = command.ApartmentName,
+                PropertyId = command.ApartmentId ?? string.Empty,
+                PropertyName = command.ApartmentName ?? string.Empty,
                 BlockId = command.BlockId,
                 BlockName = command.BlockName,
                 FloorId = command.FloorId,
                 FlatNumber = command.FlatNumber,
                 LocationDescription = command.LocationDescription,
-                ReportedBy = string.IsNullOrWhiteSpace(command.ReportedBy) ? "Resident" : command.ReportedBy.Trim(),
+                ReportedBy = string.IsNullOrWhiteSpace(command.ReportedBy) ? "Admin Portal" : command.ReportedBy.Trim(),
                 Attachments = (command.Attachments ?? new List<MaintenanceAttachmentDto>())
                     .Where(a => a != null && !string.IsNullOrWhiteSpace(a.Url))
                     .Select((a, idx) => new MaintenanceAttachmentEntity
@@ -86,10 +90,38 @@ namespace beeproperties.admin.webapi.services.Commands
             var existing = await _queryRepository.GetByIdAsync(command.Id, cancellationToken);
             if (existing == null) return null;
 
-            existing.Title = command.Title.Trim();
-            existing.Description = command.Description.Trim();
-            existing.Category = command.Category.Trim();
-            existing.Priority = command.Priority;
+            existing.Title = (command.Title ?? string.Empty).Trim();
+            existing.Description = (command.Description ?? string.Empty).Trim();
+            existing.Category = (command.Category ?? string.Empty).Trim();
+            existing.Priority = string.IsNullOrWhiteSpace(command.Priority) ? existing.Priority : command.Priority.Trim();
+
+            if (!string.IsNullOrWhiteSpace(command.Status))
+            {
+                existing.Status = string.Equals(command.Status.Trim(), "Draft", StringComparison.OrdinalIgnoreCase)
+                    ? "Draft"
+                    : (existing.Status.Equals("Draft", StringComparison.OrdinalIgnoreCase) ? "Reported" : command.Status.Trim());
+            }
+            if (!string.IsNullOrWhiteSpace(command.ApartmentId)) existing.PropertyId = command.ApartmentId;
+            if (!string.IsNullOrWhiteSpace(command.ApartmentName)) existing.PropertyName = command.ApartmentName;
+            if (command.BlockId != null) existing.BlockId = string.IsNullOrWhiteSpace(command.BlockId) ? null : command.BlockId;
+            if (command.BlockName != null) existing.BlockName = command.BlockName;
+            if (command.FloorId != null) existing.FloorId = string.IsNullOrWhiteSpace(command.FloorId) ? null : command.FloorId;
+            if (command.FlatNumber != null) existing.FlatNumber = string.IsNullOrWhiteSpace(command.FlatNumber) ? null : command.FlatNumber;
+            if (command.LocationDescription != null) existing.LocationDescription = command.LocationDescription;
+            if (command.Attachments != null)
+            {
+                existing.Attachments = command.Attachments
+                    .Where(a => a != null && !string.IsNullOrWhiteSpace(a.Url))
+                    .Select((a, idx) => new MaintenanceAttachmentEntity
+                    {
+                        Id = string.IsNullOrWhiteSpace(a.Id) ? $"att-{idx + 1}" : a.Id.Trim(),
+                        Url = a.Url.Trim(),
+                        FileName = string.IsNullOrWhiteSpace(a.FileName) ? "attachment" : a.FileName.Trim(),
+                        FileType = a.FileType,
+                        FileSizeFormatted = a.FileSizeFormatted
+                    })
+                    .ToList();
+            }
 
             var updated = await _commandRepository.UpdateRequestAsync(existing, cancellationToken);
             return updated == null ? null : MapToDetailDto(updated);
