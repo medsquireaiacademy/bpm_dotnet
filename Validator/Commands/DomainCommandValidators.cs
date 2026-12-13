@@ -7,12 +7,18 @@ namespace beeproperties.admin.webapi.Validator.Commands
     {
         public CreateMaintenanceTicketCommandValidator()
         {
-            RuleFor(x => x.Title)
-                .NotEmpty().WithMessage("Title is required.")
-                .MaximumLength(250).WithMessage("Title cannot exceed 250 characters.");
+            When(x => !string.Equals(x.Status?.Trim(), "Draft", StringComparison.OrdinalIgnoreCase), () =>
+            {
+                RuleFor(x => x.Title)
+                    .NotEmpty().WithMessage("Title is required.")
+                    .MaximumLength(250).WithMessage("Title cannot exceed 250 characters.");
 
-            RuleFor(x => x.Category)
-                .NotEmpty().WithMessage("Category is required.");
+                RuleFor(x => x.Category)
+                    .NotEmpty().WithMessage("Category is required.");
+            });
+
+            RuleFor(x => x.Title)
+                .MaximumLength(250).WithMessage("Title cannot exceed 250 characters.");
 
             RuleFor(x => x.ApartmentId)
                 .NotEmpty().WithMessage("Apartment ID is required.");

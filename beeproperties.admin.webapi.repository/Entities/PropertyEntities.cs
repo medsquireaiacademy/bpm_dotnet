@@ -46,6 +46,9 @@ namespace beeproperties.admin.webapi.repository.Entities
         public List<PropertyApartmentEntity> Apartments { get; set; } = new();
         public List<PropertyBlockEntity> Blocks { get; set; } = new();
         public List<PropertyDocumentEntity> Documents { get; set; } = new();
+        public List<PropertyParkingLevelEntity> ParkingLevels { get; set; } = new();
+        public List<PropertyLiftEntity> Lifts { get; set; } = new();
+        public List<PropertyCommonAreaEntity> CommonAreas { get; set; } = new();
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
         public bool IsDeleted { get; set; } = false;
@@ -78,6 +81,56 @@ namespace beeproperties.admin.webapi.repository.Entities
         public string Status { get; set; } = "Operational";
         public List<string> AssignedAgencies { get; set; } = new();
         public List<PropertyFloorEntity> Floors { get; set; } = new();
+        public List<PropertyLiftEntity> Lifts { get; set; } = new();
+    }
+
+    public class PropertyCommonAreaEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Category { get; set; } = "Other Common Areas";
+        public string Location { get; set; } = string.Empty;
+        public string Details { get; set; } = string.Empty;
+        public string Status { get; set; } = "Operational";
+    }
+
+    public class PropertyParkingSlotEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Category { get; set; } = "Four-Wheeler Parking";
+        public string SlotNumber { get; set; } = string.Empty;
+        public string Status { get; set; } = "Available";
+        public string AssignmentScope { get; set; } = "Unassigned";
+        public string? ApartmentId { get; set; }
+        public string? ApartmentName { get; set; }
+        public string? FlatId { get; set; }
+        public string? FlatNumber { get; set; }
+        public string? AssignedTo { get; set; }
+    }
+
+    public class PropertyParkingLevelEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string? ApartmentId { get; set; }
+        public string? ApartmentCode { get; set; }
+        public string? BlockId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string LevelCode { get; set; } = string.Empty;
+        public int SortOrder { get; set; }
+        public int TwoWheelerCapacity { get; set; }
+        public int FourWheelerCapacity { get; set; }
+        public int VisitorCapacity { get; set; }
+        public List<PropertyParkingSlotEntity> Slots { get; set; } = new();
+    }
+
+    public class PropertyLiftEntity
+    {
+        public string Id { get; set; } = string.Empty;
+        public string? BlockId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string LiftType { get; set; } = "Passenger Lift";
+        public string Description { get; set; } = string.Empty;
+        public string Status { get; set; } = "Operational";
     }
 
     public class PropertyFloorEntity
@@ -103,6 +156,7 @@ namespace beeproperties.admin.webapi.repository.Entities
         public string? Email { get; set; }
         public string? BhkType { get; set; }
         public decimal? CarpetAreaSqFt { get; set; }
+        public bool IsHidden { get; set; } = false;
         public int ActiveMaintenance { get; set; }
     }
 
@@ -168,5 +222,10 @@ namespace beeproperties.admin.webapi.repository.Entities
         public string Flat { get; set; } = string.Empty;
         public string Phone { get; set; } = string.Empty;
         public string? Email { get; set; }
+        public string? ImageUrl { get; set; }
+        public string Status { get; set; } = "Active";
+        public string? MembershipStartDate { get; set; }
+        public string? MembershipEndDate { get; set; }
+        public bool HasCustomPassword { get; set; }
     }
 }

@@ -50,7 +50,20 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public List<PropertyApartmentDto> Apartments { get; set; } = new();
         public List<PropertyBlockDetailDto> Blocks { get; set; } = new();
         public List<PropertyDocumentDto> Documents { get; set; } = new();
+        public List<PropertyParkingLevelDto> ParkingLevels { get; set; } = new();
+        public List<PropertyLiftDto> Lifts { get; set; } = new();
+        public List<PropertyCommonAreaDto> CommonAreas { get; set; } = new();
         public RwaDetailResponseDto? Rwa { get; set; }
+    }
+
+    public class PropertyCommonAreaDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Category { get; set; } = "Other Common Areas";
+        public string Location { get; set; } = string.Empty;
+        public string Details { get; set; } = string.Empty;
+        public string Status { get; set; } = "Operational";
     }
 
     public class PropertyApartmentDto
@@ -80,6 +93,46 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public string Status { get; set; } = "Operational";
         public List<string> AssignedAgencies { get; set; } = new();
         public List<FloorDto> Floors { get; set; } = new();
+        public List<PropertyLiftDto> Lifts { get; set; } = new();
+    }
+
+    public class PropertyParkingSlotDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Category { get; set; } = "Four-Wheeler Parking";
+        public string SlotNumber { get; set; } = string.Empty;
+        public string Status { get; set; } = "Available";
+        public string AssignmentScope { get; set; } = "Unassigned";
+        public string? ApartmentId { get; set; }
+        public string? ApartmentName { get; set; }
+        public string? FlatId { get; set; }
+        public string? FlatNumber { get; set; }
+        public string? AssignedTo { get; set; }
+    }
+
+    public class PropertyParkingLevelDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string? ApartmentId { get; set; }
+        public string? ApartmentCode { get; set; }
+        public string? BlockId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string LevelCode { get; set; } = string.Empty;
+        public int SortOrder { get; set; }
+        public int TwoWheelerCapacity { get; set; }
+        public int FourWheelerCapacity { get; set; }
+        public int VisitorCapacity { get; set; }
+        public List<PropertyParkingSlotDto> Slots { get; set; } = new();
+    }
+
+    public class PropertyLiftDto
+    {
+        public string Id { get; set; } = string.Empty;
+        public string? BlockId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string LiftType { get; set; } = "Passenger Lift";
+        public string Description { get; set; } = string.Empty;
+        public string Status { get; set; } = "Operational";
     }
 
     public class PropertySummaryDto

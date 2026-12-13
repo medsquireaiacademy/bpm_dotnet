@@ -23,6 +23,7 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public string? Email { get; set; }
         public string? BhkType { get; set; }
         public decimal? CarpetAreaSqFt { get; set; }
+        public bool IsHidden { get; set; } = false;
         public int ActiveMaintenance { get; set; }
     }
 

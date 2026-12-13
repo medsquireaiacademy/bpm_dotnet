@@ -5,6 +5,40 @@ using beeproperties.admin.webapi.ServiceCollectionExtensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
+// Load backend .env variables without overwriting explicit process environment variables
+foreach (var envPath in new[]
+{
+    Path.Combine(Directory.GetCurrentDirectory(), ".env"),
+    Path.Combine(AppContext.BaseDirectory, ".env"),
+    Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", ".env"))
+})
+{
+    if (!File.Exists(envPath)) continue;
+    foreach (var rawLine in File.ReadAllLines(envPath))
+    {
+        var line = rawLine.Trim();
+        if (string.IsNullOrEmpty(line) || line.StartsWith('#')) continue;
+        if (line.StartsWith("export ", StringComparison.OrdinalIgnoreCase))
+        {
+            line = line.Substring(7).Trim();
+        }
+        var eqIdx = line.IndexOf('=');
+        if (eqIdx <= 0) continue;
+        var key = line.Substring(0, eqIdx).Trim();
+        var value = line.Substring(eqIdx + 1).Trim();
+        if (value.Length >= 2 &&
+            ((value.StartsWith('"') && value.EndsWith('"')) || (value.StartsWith('\'') && value.EndsWith('\''))))
+        {
+            value = value.Substring(1, value.Length - 2);
+        }
+        if (!string.IsNullOrEmpty(key) && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(key)))
+        {
+            Environment.SetEnvironmentVariable(key, value);
+        }
+    }
+    break;
+}
+
 // Ensure wwwroot and wwwroot/uploads exist before CreateBuilder so WebRootFileProvider initializes
 var preRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
 Directory.CreateDirectory(preRoot);
@@ -16,6 +50,7 @@ Directory.CreateDirectory(Path.Combine(webRootPath, "uploads"));
 builder.Environment.WebRootPath = webRootPath;
 
 // Add services to the container.
+builder.Services.AddHttpClient();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {

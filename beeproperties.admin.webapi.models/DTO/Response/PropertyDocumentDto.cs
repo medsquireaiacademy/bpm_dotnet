@@ -45,5 +45,10 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public string Flat { get; set; } = string.Empty;
         public string Phone { get; set; } = string.Empty;
         public string? Email { get; set; }
+        public string Status { get; set; } = "Active";
+        public string? MembershipStartDate { get; set; }
+        public string? MembershipEndDate { get; set; }
+        public string? ImageUrl { get; set; }
+        public bool HasCustomPassword { get; set; }
     }
 }

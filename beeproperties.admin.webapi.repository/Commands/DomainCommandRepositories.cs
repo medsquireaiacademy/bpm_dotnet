@@ -115,7 +115,10 @@ namespace beeproperties.admin.webapi.repository.Commands
                         ApartmentsJson = RepositorySqlHelper.SerializeOrNull(property.Apartments),
                         BlocksJson = RepositorySqlHelper.SerializeOrNull(property.Blocks),
                         DocumentsJson = RepositorySqlHelper.SerializeOrNull(property.Documents),
-                        RwaJson = RepositorySqlHelper.SerializeOrNull(property.Rwa)
+                        RwaJson = RepositorySqlHelper.SerializeOrNull(property.Rwa),
+                        ParkingLevelsJson = RepositorySqlHelper.SerializeOrNull(property.ParkingLevels),
+                        LiftsJson = RepositorySqlHelper.SerializeOrNull(property.Lifts),
+                        CommonAreasJson = RepositorySqlHelper.SerializeOrNull(property.CommonAreas)
                     },
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken));

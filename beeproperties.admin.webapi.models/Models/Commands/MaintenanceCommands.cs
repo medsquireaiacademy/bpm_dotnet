@@ -13,7 +13,8 @@ namespace beeproperties.admin.webapi.models.Models.Commands
         public string? FloorId { get; set; }
         public string? FlatNumber { get; set; }
         public string? LocationDescription { get; set; }
-        public string Priority { get; set; } = "Medium";
+        public string Priority { get; set; } = "Normal";
+        public string? Status { get; set; }
         public string? ReportedDate { get; set; }
         public string? ReportedBy { get; set; }
         public List<beeproperties.admin.webapi.models.DTO.Response.MaintenanceAttachmentDto>? Attachments { get; set; }
@@ -25,7 +26,16 @@ namespace beeproperties.admin.webapi.models.Models.Commands
         public string Title { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public string Category { get; set; } = string.Empty;
-        public string Priority { get; set; } = "Medium";
+        public string Priority { get; set; } = "Normal";
+        public string? Status { get; set; }
+        public string? ApartmentId { get; set; }
+        public string? ApartmentName { get; set; }
+        public string? BlockId { get; set; }
+        public string? BlockName { get; set; }
+        public string? FloorId { get; set; }
+        public string? FlatNumber { get; set; }
+        public string? LocationDescription { get; set; }
+        public List<beeproperties.admin.webapi.models.DTO.Response.MaintenanceAttachmentDto>? Attachments { get; set; }
     }
 
     public class UpdateMaintenanceStatusCommand

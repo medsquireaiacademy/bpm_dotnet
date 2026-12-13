@@ -98,7 +98,10 @@ namespace beeproperties.admin.webapi.services.Commands
                 RwaStatus = command.RwaStatus ?? "Not Registered",
                 Apartments = (command.Apartments ?? new List<PropertyApartmentDto>()).Select(MapApartmentDtoToEntity).ToList(),
                 Blocks = (command.Blocks ?? new List<PropertyBlockDetailDto>()).Select(MapBlockDtoToEntity).ToList(),
-                Documents = (command.Documents ?? new List<PropertyDocumentDto>()).Select(MapDocumentDtoToEntity).ToList()
+                Documents = (command.Documents ?? new List<PropertyDocumentDto>()).Select(MapDocumentDtoToEntity).ToList(),
+                ParkingLevels = (command.ParkingLevels ?? new List<PropertyParkingLevelDto>()).Select(MapParkingLevelDtoToEntity).ToList(),
+                Lifts = (command.Lifts ?? new List<PropertyLiftDto>()).Select(MapLiftDtoToEntity).ToList(),
+                CommonAreas = (command.CommonAreas ?? new List<PropertyCommonAreaDto>()).Select(MapCommonAreaDtoToEntity).ToList()
             };
 
             var created = await _commandRepository.AddPropertyAsync(entity, cancellationToken);
@@ -141,6 +144,9 @@ namespace beeproperties.admin.webapi.services.Commands
             if (command.Apartments != null) existing.Apartments = command.Apartments.Select(MapApartmentDtoToEntity).ToList();
             if (command.Blocks != null) existing.Blocks = command.Blocks.Select(MapBlockDtoToEntity).ToList();
             if (command.Documents != null) existing.Documents = command.Documents.Select(MapDocumentDtoToEntity).ToList();
+            if (command.ParkingLevels != null) existing.ParkingLevels = command.ParkingLevels.Select(MapParkingLevelDtoToEntity).ToList();
+            if (command.Lifts != null) existing.Lifts = command.Lifts.Select(MapLiftDtoToEntity).ToList();
+            if (command.CommonAreas != null) existing.CommonAreas = command.CommonAreas.Select(MapCommonAreaDtoToEntity).ToList();
 
             var updated = await _commandRepository.UpdatePropertyAsync(existing, cancellationToken);
             return updated == null ? null : MapToDetailResponse(updated);
@@ -616,6 +622,9 @@ namespace beeproperties.admin.webapi.services.Commands
                 Apartments = p.Apartments.Select(MapApartmentEntityToDto).ToList(),
                 Blocks = p.Blocks.Select(MapBlockEntityToDto).ToList(),
                 Documents = p.Documents.Select(MapDocumentEntityToDto).ToList(),
+                ParkingLevels = p.ParkingLevels.Select(MapParkingLevelEntityToDto).ToList(),
+                Lifts = p.Lifts.Select(MapLiftEntityToDto).ToList(),
+                CommonAreas = p.CommonAreas.Select(MapCommonAreaEntityToDto).ToList(),
                 Rwa = p.Rwa == null ? null : MapRwaEntityToDto(p.Rwa)
             };
         }
@@ -651,7 +660,64 @@ namespace beeproperties.admin.webapi.services.Commands
                 ActiveMaintenance = b.ActiveMaintenance,
                 Status = b.Status,
                 AssignedAgencies = b.AssignedAgencies ?? new List<string>(),
-                Floors = b.Floors.Select(MapFloorEntityToDto).ToList()
+                Floors = b.Floors.Select(MapFloorEntityToDto).ToList(),
+                Lifts = b.Lifts.Select(MapLiftEntityToDto).ToList()
+            };
+        }
+
+        public static PropertyParkingLevelDto MapParkingLevelEntityToDto(PropertyParkingLevelEntity pl)
+        {
+            return new PropertyParkingLevelDto
+            {
+                Id = pl.Id,
+                ApartmentId = pl.ApartmentId,
+                ApartmentCode = pl.ApartmentCode,
+                BlockId = pl.BlockId,
+                Name = pl.Name,
+                LevelCode = pl.LevelCode,
+                SortOrder = pl.SortOrder,
+                TwoWheelerCapacity = pl.TwoWheelerCapacity,
+                FourWheelerCapacity = pl.FourWheelerCapacity,
+                VisitorCapacity = pl.VisitorCapacity,
+                Slots = pl.Slots.Select(s => new PropertyParkingSlotDto
+                {
+                    Id = s.Id,
+                    Category = s.Category,
+                    SlotNumber = s.SlotNumber,
+                    Status = s.Status,
+                    AssignmentScope = string.IsNullOrWhiteSpace(s.AssignmentScope) ? "Unassigned" : s.AssignmentScope,
+                    ApartmentId = s.ApartmentId,
+                    ApartmentName = s.ApartmentName,
+                    FlatId = s.FlatId,
+                    FlatNumber = s.FlatNumber,
+                    AssignedTo = s.AssignedTo
+                }).ToList()
+            };
+        }
+
+        public static PropertyCommonAreaDto MapCommonAreaEntityToDto(PropertyCommonAreaEntity ca)
+        {
+            return new PropertyCommonAreaDto
+            {
+                Id = ca.Id,
+                Name = ca.Name,
+                Category = ca.Category,
+                Location = ca.Location,
+                Details = ca.Details,
+                Status = ca.Status
+            };
+        }
+
+        public static PropertyLiftDto MapLiftEntityToDto(PropertyLiftEntity l)
+        {
+            return new PropertyLiftDto
+            {
+                Id = l.Id,
+                BlockId = l.BlockId,
+                Name = l.Name,
+                LiftType = l.LiftType,
+                Description = l.Description,
+                Status = l.Status
             };
         }
 
@@ -683,6 +749,7 @@ namespace beeproperties.admin.webapi.services.Commands
                 Email = fl.Email,
                 BhkType = fl.BhkType,
                 CarpetAreaSqFt = fl.CarpetAreaSqFt,
+                IsHidden = fl.IsHidden,
                 ActiveMaintenance = fl.ActiveMaintenance
             };
         }
@@ -725,11 +792,20 @@ namespace beeproperties.admin.webapi.services.Commands
                 Committee = r.Committee.Select(c => new RwaCommitteeMemberDto
                 {
                     Id = c.Id,
+                    PropertyId = c.PropertyId,
+                    PropertyName = c.PropertyName,
+                    BlockId = c.BlockId,
+                    BlockName = c.BlockName,
                     Name = c.Name,
                     Role = c.Role,
                     Flat = c.Flat,
                     Phone = c.Phone,
-                    Email = c.Email
+                    Email = c.Email,
+                    ImageUrl = c.ImageUrl,
+                    Status = string.IsNullOrWhiteSpace(c.Status) ? "Active" : c.Status,
+                    MembershipStartDate = c.MembershipStartDate,
+                    MembershipEndDate = c.MembershipEndDate,
+                    HasCustomPassword = c.HasCustomPassword
                 }).ToList()
             };
         }
@@ -765,6 +841,7 @@ namespace beeproperties.admin.webapi.services.Commands
                 ActiveMaintenance = b.ActiveMaintenance,
                 Status = b.Status,
                 AssignedAgencies = b.AssignedAgencies ?? new List<string>(),
+                Lifts = (b.Lifts ?? new List<PropertyLiftDto>()).Select(MapLiftDtoToEntity).ToList(),
                 Floors = (b.Floors ?? new List<FloorDto>()).Select(f => new PropertyFloorEntity
                 {
                     Id = string.IsNullOrWhiteSpace(f.Id) ? $"flr-{DateTime.UtcNow.Ticks}" : f.Id,
@@ -785,6 +862,7 @@ namespace beeproperties.admin.webapi.services.Commands
                         Email = fl.Email,
                         BhkType = fl.BhkType,
                         CarpetAreaSqFt = fl.CarpetAreaSqFt,
+                        IsHidden = fl.IsHidden,
                         ActiveMaintenance = fl.ActiveMaintenance
                     }).ToList()
                 }).ToList()
@@ -805,6 +883,70 @@ namespace beeproperties.admin.webapi.services.Commands
                 FileSizeBytes = d.FileSizeBytes,
                 Description = d.Description,
                 UploadDate = d.UploadDate
+            };
+        }
+
+        private static PropertyParkingLevelEntity MapParkingLevelDtoToEntity(PropertyParkingLevelDto pl)
+        {
+            return new PropertyParkingLevelEntity
+            {
+                Id = string.IsNullOrWhiteSpace(pl.Id) ? $"pkg-{DateTime.UtcNow.Ticks}" : pl.Id,
+                ApartmentId = pl.ApartmentId,
+                ApartmentCode = pl.ApartmentCode,
+                BlockId = pl.BlockId,
+                Name = (pl.Name ?? string.Empty).Trim(),
+                LevelCode = pl.LevelCode ?? string.Empty,
+                SortOrder = pl.SortOrder,
+                TwoWheelerCapacity = pl.TwoWheelerCapacity,
+                FourWheelerCapacity = pl.FourWheelerCapacity,
+                VisitorCapacity = pl.VisitorCapacity,
+                Slots = (pl.Slots ?? new List<PropertyParkingSlotDto>()).Select(s =>
+                {
+                    var scope = string.IsNullOrWhiteSpace(s.AssignmentScope) ? "Unassigned" : s.AssignmentScope.Trim();
+                    var isAssignedScope = scope.Equals("Apartment", StringComparison.OrdinalIgnoreCase)
+                        || scope.Equals("Flat", StringComparison.OrdinalIgnoreCase)
+                        || scope.Equals("Visitor", StringComparison.OrdinalIgnoreCase);
+                    var resolvedStatus = isAssignedScope ? "Assigned" : (string.IsNullOrWhiteSpace(s.Status) ? "Available" : s.Status.Trim());
+                    return new PropertyParkingSlotEntity
+                    {
+                        Id = string.IsNullOrWhiteSpace(s.Id) ? $"slot-{DateTime.UtcNow.Ticks}" : s.Id,
+                        Category = string.IsNullOrWhiteSpace(s.Category) ? "Four-Wheeler Parking" : s.Category.Trim(),
+                        SlotNumber = (s.SlotNumber ?? string.Empty).Trim(),
+                        Status = resolvedStatus,
+                        AssignmentScope = scope,
+                        ApartmentId = s.ApartmentId,
+                        ApartmentName = s.ApartmentName,
+                        FlatId = s.FlatId,
+                        FlatNumber = s.FlatNumber,
+                        AssignedTo = s.AssignedTo
+                    };
+                }).ToList()
+            };
+        }
+
+        private static PropertyCommonAreaEntity MapCommonAreaDtoToEntity(PropertyCommonAreaDto ca)
+        {
+            return new PropertyCommonAreaEntity
+            {
+                Id = string.IsNullOrWhiteSpace(ca.Id) ? $"ca-{DateTime.UtcNow.Ticks}" : ca.Id,
+                Name = (ca.Name ?? string.Empty).Trim(),
+                Category = string.IsNullOrWhiteSpace(ca.Category) ? "Other Common Areas" : ca.Category.Trim(),
+                Location = (ca.Location ?? string.Empty).Trim(),
+                Details = (ca.Details ?? string.Empty).Trim(),
+                Status = string.IsNullOrWhiteSpace(ca.Status) ? "Operational" : ca.Status.Trim()
+            };
+        }
+
+        private static PropertyLiftEntity MapLiftDtoToEntity(PropertyLiftDto l)
+        {
+            return new PropertyLiftEntity
+            {
+                Id = string.IsNullOrWhiteSpace(l.Id) ? $"lft-{DateTime.UtcNow.Ticks}" : l.Id,
+                BlockId = l.BlockId,
+                Name = (l.Name ?? string.Empty).Trim(),
+                LiftType = string.IsNullOrWhiteSpace(l.LiftType) ? "Passenger Lift" : l.LiftType.Trim(),
+                Description = l.Description ?? string.Empty,
+                Status = string.IsNullOrWhiteSpace(l.Status) ? "Operational" : l.Status.Trim()
             };
         }
     }

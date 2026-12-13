@@ -36,6 +36,9 @@ namespace beeproperties.admin.webapi.models.Models.Commands
         public List<PropertyApartmentDto>? Apartments { get; set; }
         public List<PropertyBlockDetailDto>? Blocks { get; set; }
         public List<PropertyDocumentDto>? Documents { get; set; }
+        public List<PropertyParkingLevelDto>? ParkingLevels { get; set; }
+        public List<PropertyLiftDto>? Lifts { get; set; }
+        public List<PropertyCommonAreaDto>? CommonAreas { get; set; }
     }
 
     public class UpdatePropertyCommand : CreatePropertyCommand

@@ -109,6 +109,10 @@ namespace beeproperties.admin.webapi.repository.Helpers
             var rwaRows = (await multi.ReadAsync<RwaRow>()).ToList();
             var rwaMemberRows = (await multi.ReadAsync<RwaMemberRow>()).ToList();
             var aptRows = (await multi.ReadAsync<PropertyApartmentRow>()).ToList();
+            var parkingLevelRows = !multi.IsConsumed ? (await multi.ReadAsync<ParkingLevelRow>()).ToList() : new List<ParkingLevelRow>();
+            var parkingSlotRows = !multi.IsConsumed ? (await multi.ReadAsync<ParkingSlotRow>()).ToList() : new List<ParkingSlotRow>();
+            var liftRows = !multi.IsConsumed ? (await multi.ReadAsync<LiftRow>()).ToList() : new List<LiftRow>();
+            var commonAreaRows = !multi.IsConsumed ? (await multi.ReadAsync<CommonAreaRow>()).ToList() : new List<CommonAreaRow>();
 
             var flatsByFloor = flatRows
                 .GroupBy(f => f.FloorDbId)
@@ -123,6 +127,7 @@ namespace beeproperties.admin.webapi.repository.Helpers
                     Email = f.Email,
                     BhkType = f.BhkType,
                     CarpetAreaSqFt = f.CarpetAreaSqFt,
+                    IsHidden = f.IsHidden,
                     ActiveMaintenance = f.ActiveMaintenance
                 }).ToList());
 
@@ -147,11 +152,25 @@ namespace beeproperties.admin.webapi.repository.Helpers
 
             var aptById = aptRows.ToDictionary(a => a.DbId, a => a);
 
+            var blockLiftsByBlockDbId = liftRows
+                .Where(l => l.BlockDbId.HasValue)
+                .GroupBy(l => l.BlockDbId!.Value)
+                .ToDictionary(g => g.Key, g => g.Select(l => new PropertyLiftEntity
+                {
+                    Id = l.Id,
+                    BlockId = l.BlockId,
+                    Name = l.Name,
+                    LiftType = l.LiftType,
+                    Description = l.Description,
+                    Status = l.Status
+                }).ToList());
+
             var blocksByProp = blockRows
                 .GroupBy(b => b.PropertyDbId)
                 .ToDictionary(g => g.Key, g => g.Select(b =>
                 {
                     var floors = floorsByBlock.TryGetValue(b.DbId, out var fls) ? fls : new List<PropertyFloorEntity>();
+                    var blockLifts = blockLiftsByBlockDbId.TryGetValue(b.DbId, out var blfs) ? blfs : new List<PropertyLiftEntity>();
                     var flatsCount = floors.Sum(x => x.TotalFlats);
                     var occ = floors.Sum(x => x.OccupiedFlats);
                     string? aptCode = null;
@@ -167,11 +186,12 @@ namespace beeproperties.admin.webapi.repository.Helpers
                         Code = b.Code,
                         Name = b.Name,
                         Wing = b.Wing,
-                        Elevators = b.Elevators,
+                        Elevators = b.Elevators > 0 ? b.Elevators : blockLifts.Count,
                         PowerBackup = b.PowerBackup,
                         Security = b.Security,
                         Status = b.Status,
                         Floors = floors,
+                        Lifts = blockLifts,
                         FloorsCount = floors.Count,
                         FlatsCount = flatsCount,
                         OccupiedFlats = occ,
@@ -209,7 +229,12 @@ namespace beeproperties.admin.webapi.repository.Helpers
                     Role = m.Role,
                     Flat = m.Flat,
                     Phone = m.Phone,
-                    Email = m.Email
+                    Email = m.Email,
+                    ImageUrl = m.ImageUrl,
+                    Status = string.IsNullOrWhiteSpace(m.Status) ? "Active" : m.Status,
+                    MembershipStartDate = m.MembershipStartDate,
+                    MembershipEndDate = m.MembershipEndDate,
+                    HasCustomPassword = m.HasCustomPassword
                 }).ToList());
 
             var rwaByProp = rwaRows.ToDictionary(r => r.PropertyDbId, r =>
@@ -244,11 +269,72 @@ namespace beeproperties.admin.webapi.repository.Helpers
                     Description = a.Description
                 }).ToList());
 
+            var slotsByLevel = parkingSlotRows
+                .GroupBy(s => s.ParkingLevelDbId)
+                .ToDictionary(g => g.Key, g => g.Select(s => new PropertyParkingSlotEntity
+                {
+                    Id = s.Id,
+                    Category = s.Category,
+                    SlotNumber = s.SlotNumber,
+                    Status = s.Status,
+                    AssignmentScope = string.IsNullOrWhiteSpace(s.AssignmentScope) ? "Unassigned" : s.AssignmentScope,
+                    ApartmentId = s.ApartmentId,
+                    ApartmentName = s.ApartmentName,
+                    FlatId = s.FlatId,
+                    FlatNumber = s.FlatNumber,
+                    AssignedTo = s.AssignedTo
+                }).ToList());
+
+            var parkingByProp = parkingLevelRows
+                .GroupBy(pl => pl.PropertyDbId)
+                .ToDictionary(g => g.Key, g => g.Select(pl => new PropertyParkingLevelEntity
+                {
+                    Id = pl.Id,
+                    ApartmentId = pl.ApartmentId,
+                    ApartmentCode = pl.ApartmentCode,
+                    BlockId = pl.BlockId,
+                    Name = pl.Name,
+                    LevelCode = pl.LevelCode,
+                    SortOrder = pl.SortOrder,
+                    TwoWheelerCapacity = pl.TwoWheelerCapacity,
+                    FourWheelerCapacity = pl.FourWheelerCapacity,
+                    VisitorCapacity = pl.VisitorCapacity,
+                    Slots = slotsByLevel.TryGetValue(pl.DbId, out var slList) ? slList : new List<PropertyParkingSlotEntity>()
+                }).ToList());
+
+            var commonAreasByProp = commonAreaRows
+                .GroupBy(ca => ca.PropertyDbId)
+                .ToDictionary(g => g.Key, g => g.Select(ca => new PropertyCommonAreaEntity
+                {
+                    Id = ca.Id,
+                    Name = ca.Name,
+                    Category = ca.Category,
+                    Location = ca.Location,
+                    Details = ca.Details,
+                    Status = ca.Status
+                }).ToList());
+
+            var propLiftsByProp = liftRows
+                .Where(l => !l.BlockDbId.HasValue)
+                .GroupBy(l => l.PropertyDbId)
+                .ToDictionary(g => g.Key, g => g.Select(l => new PropertyLiftEntity
+                {
+                    Id = l.Id,
+                    BlockId = l.BlockId,
+                    Name = l.Name,
+                    LiftType = l.LiftType,
+                    Description = l.Description,
+                    Status = l.Status
+                }).ToList());
+
             return propRows.Select(p =>
             {
                 var blocks = blocksByProp.TryGetValue(p.DbId, out var blks) ? blks : new List<PropertyBlockEntity>();
                 var docs = docsByProp.TryGetValue(p.DbId, out var dcs) ? dcs : new List<PropertyDocumentEntity>();
                 var apts = aptsByProp.TryGetValue(p.DbId, out var apList) ? apList : new List<PropertyApartmentEntity>();
+                var parkingLevels = parkingByProp.TryGetValue(p.DbId, out var plList) ? plList : new List<PropertyParkingLevelEntity>();
+                var lifts = propLiftsByProp.TryGetValue(p.DbId, out var lList) ? lList : new List<PropertyLiftEntity>();
+                var commonAreas = commonAreasByProp.TryGetValue(p.DbId, out var caList) ? caList : new List<PropertyCommonAreaEntity>();
                 rwaByProp.TryGetValue(p.DbId, out var rwa);
 
                 var totalFlats = blocks.Sum(b => b.FlatsCount);
@@ -292,6 +378,9 @@ namespace beeproperties.admin.webapi.repository.Helpers
                     Apartments = apts,
                     Blocks = blocks,
                     Documents = docs,
+                    ParkingLevels = parkingLevels,
+                    Lifts = lifts,
+                    CommonAreas = commonAreas,
                     Rwa = rwa,
                     RwaStatus = rwa?.Status ?? "Not Registered",
                     TotalBlocks = blocks.Count,
@@ -704,6 +793,7 @@ namespace beeproperties.admin.webapi.repository.Helpers
             public string Status { get; set; } = string.Empty;
             public string? BhkType { get; set; }
             public decimal? CarpetAreaSqFt { get; set; }
+            public bool IsHidden { get; set; }
             public string? ResidentType { get; set; }
             public string? ResidentName { get; set; }
             public string? Phone { get; set; }
@@ -756,6 +846,71 @@ namespace beeproperties.admin.webapi.repository.Helpers
             public string Flat { get; set; } = string.Empty;
             public string Phone { get; set; } = string.Empty;
             public string? Email { get; set; }
+            public string? ImageUrl { get; set; }
+            public string Status { get; set; } = "Active";
+            public string? MembershipStartDate { get; set; }
+            public string? MembershipEndDate { get; set; }
+            public bool HasCustomPassword { get; set; }
+        }
+
+        private sealed class ParkingLevelRow
+        {
+            public string Id { get; set; } = string.Empty;
+            public int DbId { get; set; }
+            public int PropertyDbId { get; set; }
+            public int? ApartmentDbId { get; set; }
+            public string? ApartmentId { get; set; }
+            public string? ApartmentCode { get; set; }
+            public int? BlockDbId { get; set; }
+            public string? BlockId { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public string LevelCode { get; set; } = string.Empty;
+            public int SortOrder { get; set; }
+            public int TwoWheelerCapacity { get; set; }
+            public int FourWheelerCapacity { get; set; }
+            public int VisitorCapacity { get; set; }
+        }
+
+        private sealed class ParkingSlotRow
+        {
+            public string Id { get; set; } = string.Empty;
+            public int DbId { get; set; }
+            public int ParkingLevelDbId { get; set; }
+            public int PropertyDbId { get; set; }
+            public string Category { get; set; } = "Four-Wheeler Parking";
+            public string SlotNumber { get; set; } = string.Empty;
+            public string Status { get; set; } = "Available";
+            public string AssignmentScope { get; set; } = "Unassigned";
+            public string? ApartmentId { get; set; }
+            public string? ApartmentName { get; set; }
+            public string? FlatId { get; set; }
+            public string? FlatNumber { get; set; }
+            public string? AssignedTo { get; set; }
+        }
+
+        private sealed class LiftRow
+        {
+            public string Id { get; set; } = string.Empty;
+            public int DbId { get; set; }
+            public int PropertyDbId { get; set; }
+            public int? BlockDbId { get; set; }
+            public string? BlockId { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public string LiftType { get; set; } = "Passenger Lift";
+            public string Description { get; set; } = string.Empty;
+            public string Status { get; set; } = "Operational";
+        }
+
+        private sealed class CommonAreaRow
+        {
+            public string Id { get; set; } = string.Empty;
+            public int DbId { get; set; }
+            public int PropertyDbId { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public string Category { get; set; } = "Other Common Areas";
+            public string Location { get; set; } = string.Empty;
+            public string Details { get; set; } = string.Empty;
+            public string Status { get; set; } = "Operational";
         }
 
         private sealed class AgencyRow
