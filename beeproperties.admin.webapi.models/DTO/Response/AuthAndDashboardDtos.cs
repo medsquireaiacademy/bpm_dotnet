@@ -23,6 +23,7 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public string? ActiveTenantName { get; set; }
         public string? ActiveTenantPhone { get; set; }
         public bool CanManageTenant { get; set; }
+        public DateTime? LastLoginAt { get; set; }
         public string? Token { get; set; }
     }
 

@@ -160,10 +160,10 @@ namespace beeproperties.admin.webapi.Controllers
                 await _portalRepository.AddNotificationAsync(new PortalNotificationEntity
                 {
                     PropertyId = data?.PropertyId ?? body.PropertyId,
-                    TargetPortal = "RWA",
-                    Title = action == "REPLACE_TENANT" ? "Tenant Replacement Approval Required" : "New Tenant Approval Required",
-                    Message = $"Flat {data?.FlatNumber ?? body.FlatNumber} owner requested RWA approval for tenant {body.TenantName} ({body.TenantPhone}).",
-                    NotificationType = "approval",
+                    TargetPortal = "Resident",
+                    Title = action == "REPLACE_TENANT" ? "Tenant Replaced for Flat" : "New Tenant Activated for Flat",
+                    Message = $"Flat {data?.FlatNumber ?? body.FlatNumber} owner activated tenant {body.TenantName} ({body.TenantPhone}) directly with immediate access.",
+                    NotificationType = "info",
                     RelatedType = "FlatTenancy",
                     RelatedId = data?.Id
                 }, ct);
@@ -186,7 +186,9 @@ namespace beeproperties.admin.webapi.Controllers
                 data,
                 action == "REMOVE_TENANT"
                     ? "Previous tenant removed and flat ownership restored."
-                    : "Tenant request submitted for RWA approval."));
+                    : action == "REPLACE_TENANT"
+                        ? "Previous tenant replaced and new tenant activated immediately."
+                        : "New tenant added and activated immediately."));
         }
 
         public sealed class ReviewTenancyBody

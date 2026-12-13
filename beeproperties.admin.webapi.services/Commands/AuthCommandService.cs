@@ -365,11 +365,18 @@ namespace beeproperties.admin.webapi.services.Commands
                         var byId = await _queryRepository.GetUserByIdAsync(uidEl.GetString()!, cancellationToken);
                         if (byId != null) return byId;
                     }
+                    if (claims.TryGetValue("username", out var unameEl) && unameEl.ValueKind == JsonValueKind.String)
+                    {
+                        var byUname = await _queryRepository.GetUserByUsernameAsync(unameEl.GetString()!, cancellationToken);
+                        if (byUname != null) return byUname;
+                    }
                     if (claims.TryGetValue("email", out var emailEl) && emailEl.ValueKind == JsonValueKind.String)
                     {
                         var byEmail = await _queryRepository.GetUserByUsernameAsync(emailEl.GetString()!, cancellationToken);
                         if (byEmail != null) return byEmail;
                     }
+                    // Valid non-admin JWT whose profile is not stored in [Auth].[Users] must not fall back to admin
+                    return null;
                 }
             }
 
@@ -382,13 +389,21 @@ namespace beeproperties.admin.webapi.services.Commands
             var user = await ResolveUserForSessionAsync(command.BearerToken, cancellationToken);
             if (user == null) return null;
 
-            user.Name = command.Name.Trim();
-            user.Email = command.Email.Trim();
-            if (command.Phone != null) user.Phone = command.Phone;
-            if (command.Title != null) user.Title = command.Title;
+            if (!string.IsNullOrWhiteSpace(command.Name))
+            {
+                user.Name = command.Name.Trim();
+            }
+            if (!string.IsNullOrWhiteSpace(command.Email))
+            {
+                user.Email = command.Email.Trim();
+            }
+            if (command.Phone != null) user.Phone = command.Phone.Trim();
+            if (command.Title != null) user.Title = command.Title.Trim();
 
             var parts = user.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            user.Initials = parts.Length > 1 ? $"{parts[0][0]}{parts[1][0]}".ToUpper() : user.Name.Substring(0, Math.Min(2, user.Name.Length)).ToUpper();
+            user.Initials = parts.Length > 1
+                ? $"{parts[0][0]}{parts[1][0]}".ToUpper()
+                : (user.Name.Length > 0 ? user.Name.Substring(0, Math.Min(2, user.Name.Length)).ToUpper() : "BP");
 
             var updated = await _commandRepository.UpdateUserAsync(user, cancellationToken);
             return MapUserToDto(updated);
@@ -448,6 +463,7 @@ namespace beeproperties.admin.webapi.services.Commands
                 Initials = string.IsNullOrWhiteSpace(u.Initials) ? BuildInitials(u.Name) : u.Initials,
                 Phone = u.Phone,
                 Title = u.Title,
+                LastLoginAt = u.LastLoginAt,
                 Token = token
             };
         }
