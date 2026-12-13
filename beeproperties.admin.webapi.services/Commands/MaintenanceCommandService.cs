@@ -25,10 +25,29 @@ namespace beeproperties.admin.webapi.services.Commands
 
         public async Task<MaintenanceTicketDetailDto> CreateTicketAsync(CreateMaintenanceTicketCommand command, CancellationToken cancellationToken = default)
         {
+            var existingTickets = await _queryRepository.GetAllAsync(cancellationToken);
+            int maxSeq = existingTickets.Count;
+            foreach (var t in existingTickets)
+            {
+                if (int.TryParse(t.Id, out var numId) && numId > maxSeq) maxSeq = numId;
+                var coMatch = System.Text.RegularExpressions.Regex.Match(t.TicketNumber ?? "", @"^CO-\d{2}-[OR](\d{5})$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                if (coMatch.Success && int.TryParse(coMatch.Groups[1].Value, out var coSeq) && coSeq > maxSeq) maxSeq = coSeq;
+            }
+            var nextSeq = (maxSeq + 1) % 100000;
+            if (nextSeq <= 0) nextSeq = 1;
+
+            var isRwa =
+                (!string.IsNullOrWhiteSpace(command.ReportedBy) && command.ReportedBy.IndexOf("RWA", StringComparison.OrdinalIgnoreCase) >= 0) ||
+                (string.IsNullOrWhiteSpace(command.FlatNumber) &&
+                    ((command.BlockName ?? string.Empty).IndexOf("Common", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                     (command.ApartmentName ?? string.Empty).IndexOf("Common", StringComparison.OrdinalIgnoreCase) >= 0));
+            var sourceCode = isRwa ? "R" : "O";
+            var yy = DateTime.UtcNow.ToString("yy");
+
             var entity = new MaintenanceRequestEntity
             {
                 Id = string.IsNullOrWhiteSpace(command.Id) ? $"maint-{DateTime.UtcNow.Ticks}" : command.Id.Trim(),
-                TicketNumber = $"MNT-{DateTime.UtcNow:yyyyMMdd}-{DateTime.UtcNow.Ticks % 10000:D4}",
+                TicketNumber = $"CO-{yy}-{sourceCode}{nextSeq:D5}",
                 Title = command.Title.Trim(),
                 Description = command.Description.Trim(),
                 Category = command.Category.Trim(),
@@ -85,6 +104,11 @@ namespace beeproperties.admin.webapi.services.Commands
             if (command.Status.Equals("Completed", StringComparison.OrdinalIgnoreCase))
             {
                 existing.CompletedDate = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm");
+            }
+            else if (command.Status.Equals("In Progress", StringComparison.OrdinalIgnoreCase) ||
+                     command.Status.Equals("Assigned", StringComparison.OrdinalIgnoreCase))
+            {
+                existing.CompletedDate = null;
             }
 
             await _commandRepository.UpdateRequestAsync(existing, cancellationToken);

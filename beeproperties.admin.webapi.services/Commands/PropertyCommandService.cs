@@ -39,7 +39,7 @@ namespace beeproperties.admin.webapi.services.Commands
             {
                 if (string.IsNullOrWhiteSpace(m.Email) && string.IsNullOrWhiteSpace(m.Phone)) continue;
                 var propTitle = !string.IsNullOrWhiteSpace(m.PropertyName) ? m.PropertyName : defaultPropName;
-                var isActive = !string.Equals(m.Status, "Inactive", StringComparison.OrdinalIgnoreCase);
+                const bool isActive = true;
                 await _authCommandRepository.EnsurePortalUserAsync(
                     email: m.Email,
                     phone: m.Phone,
@@ -540,6 +540,20 @@ namespace beeproperties.admin.webapi.services.Commands
                 Phone = member.Phone,
                 Email = member.Email
             };
+        }
+
+        public async Task<RwaCommitteeMemberDto?> UpdateRwaCommitteeMemberAsync(UpdateRwaCommitteeMemberCommand command, CancellationToken cancellationToken = default)
+        {
+            return await _commandRepository.UpdateRwaCommitteeMemberAsync(
+                command.PropertyId,
+                command.MemberId,
+                command.Name.Trim(),
+                command.Role.Trim(),
+                command.Flat,
+                command.Phone,
+                command.Email,
+                command.ImageUrl,
+                cancellationToken);
         }
 
         public async Task<bool> DeleteRwaCommitteeMemberAsync(DeleteRwaCommitteeMemberCommand command, CancellationToken cancellationToken = default)

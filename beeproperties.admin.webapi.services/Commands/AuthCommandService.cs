@@ -293,8 +293,17 @@ namespace beeproperties.admin.webapi.services.Commands
                 new Dictionary<string, object?>
                 {
                     ["userId"] = user.Id,
+                    ["id"] = user.Id,
+                    ["username"] = user.Username,
                     ["email"] = user.Email,
+                    ["name"] = user.Name,
+                    ["phone"] = user.Phone,
                     ["role"] = user.Role,
+                    ["propertyId"] = propertyId,
+                    ["householdId"] = householdId,
+                    ["flatId"] = flatId,
+                    ["flatNumber"] = flatNumber,
+                    ["apartmentName"] = apartmentName,
                     ["type"] = "refresh"
                 },
                 _jwtSettings.RefreshSecret,

@@ -200,6 +200,18 @@ namespace beeproperties.admin.webapi.models.Models.Commands
         public string? Email { get; set; }
     }
 
+    public class UpdateRwaCommitteeMemberCommand
+    {
+        public string PropertyId { get; set; } = string.Empty;
+        public string MemberId { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public string Role { get; set; } = string.Empty;
+        public string? Flat { get; set; }
+        public string? Phone { get; set; }
+        public string? Email { get; set; }
+        public string? ImageUrl { get; set; }
+    }
+
     public class DeleteRwaCommitteeMemberCommand
     {
         public string PropertyId { get; set; } = string.Empty;
