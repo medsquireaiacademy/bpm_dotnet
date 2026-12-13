@@ -5,6 +5,7 @@ using beeproperties.admin.webapi.models.DTO.Helper;
 using beeproperties.admin.webapi.models.DTO.Response;
 using beeproperties.admin.webapi.models.Models.Commands;
 using beeproperties.admin.webapi.models.Models.Query;
+using beeproperties.admin.webapi.repository.Portal;
 
 namespace beeproperties.admin.webapi.Controllers
 {
@@ -12,6 +13,49 @@ namespace beeproperties.admin.webapi.Controllers
     [Route("api/[controller]")]
     public class SecurityController : ControllerBase
     {
+        [HttpGet("counts")]
+        public async Task<IActionResult> GetCounts(
+            [FromServices] IGetAllSecurityDeploymentsHandler deploymentsHandler,
+            [FromServices] IPortalRepository portalRepository,
+            [FromQuery] string? propertyId,
+            CancellationToken cancellationToken = default)
+        {
+            var deploymentsTask = deploymentsHandler.HandleAsync(
+                new GetAllSecurityDeploymentsQuery { PropertyId = propertyId },
+                cancellationToken);
+            var vehiclesTask = portalRepository.GetVehiclesAsync(propertyId, null, cancellationToken);
+
+            await Task.WhenAll(deploymentsTask, vehiclesTask);
+
+            var deployments = await deploymentsTask;
+            var vehicles = await vehiclesTask;
+
+            int guardsCount = 0;
+            int loginsCount = 0;
+            foreach (var dep in deployments)
+            {
+                var count = (dep.PersonnelNames?.Count ?? 0) > 0
+                    ? dep.PersonnelNames!.Count
+                    : dep.AllocatedGuards;
+                guardsCount += count;
+                loginsCount += count > 0 ? count : 1;
+            }
+
+            var registeredVehicles = vehicles.Count;
+            var activeVehicles = vehicles.Count(v => v.IsActive);
+            var inactiveVehicles = registeredVehicles - activeVehicles;
+
+            return Ok(new SuccessResponse<object>(new
+            {
+                totalDeployments = deployments.Count,
+                guardsOnDuty = guardsCount,
+                activeGuards = loginsCount,
+                registeredVehicles,
+                vehiclesInside = activeVehicles,
+                vehiclesExited = inactiveVehicles
+            }, "Security counts retrieved."));
+        }
+
         [HttpGet("deployments")]
         [ProducesResponseType(typeof(SuccessResponse<List<SecurityDeploymentDto>>), StatusCodes.Status200OK)]
         public async Task<IActionResult> GetAllDeployments(
