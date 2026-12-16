@@ -17,6 +17,8 @@ namespace beeproperties.admin.webapi.repository.Commands.Interface
             string? phone,
             string? email,
             string? imageUrl,
+            string? blockId = null,
+            string? blockName = null,
             CancellationToken cancellationToken = default);
     }
 

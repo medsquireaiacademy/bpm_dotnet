@@ -17,6 +17,7 @@ namespace beeproperties.admin.webapi.services.Commands
         private readonly IAuthQueryRepository _queryRepository;
         private readonly IPortalRepository? _portalRepository;
         private readonly IAgencyQueryRepository? _agencyQueryRepository;
+        private readonly IPropertyQueryRepository? _propertyQueryRepository;
         private readonly JwtSettings _jwtSettings;
 
         public AuthCommandService(
@@ -24,13 +25,15 @@ namespace beeproperties.admin.webapi.services.Commands
             IAuthQueryRepository queryRepository,
             JwtSettings? jwtSettings = null,
             IPortalRepository? portalRepository = null,
-            IAgencyQueryRepository? agencyQueryRepository = null)
+            IAgencyQueryRepository? agencyQueryRepository = null,
+            IPropertyQueryRepository? propertyQueryRepository = null)
         {
             _commandRepository = commandRepository;
             _queryRepository = queryRepository;
             _jwtSettings = jwtSettings ?? new JwtSettings();
             _portalRepository = portalRepository;
             _agencyQueryRepository = agencyQueryRepository;
+            _propertyQueryRepository = propertyQueryRepository;
         }
 
         public async Task<AuthResponseDto?> LoginAsync(LoginCommand command, CancellationToken cancellationToken = default)
@@ -258,12 +261,67 @@ namespace beeproperties.admin.webapi.services.Commands
                 ? matchedResident.PropertyName
                 : "Bee Royal Heights";
 
+            string? assignedBlockId = null;
+            string? assignedBlockName = null;
+            var assignedTowers = new List<AssignedTowerDto>();
+
+            if (_propertyQueryRepository != null && !string.Equals(user.Role, "RESIDENT", StringComparison.OrdinalIgnoreCase))
+            {
+                var props = await _propertyQueryRepository.GetAllAsync(cancellationToken);
+                var userEmail = (user.Email ?? string.Empty).Trim();
+                var userDigits = ExtractLast10Digits(user.Phone);
+                var matchedMembers = props
+                    .Where(p => p.Rwa?.Committee != null)
+                    .SelectMany(p => p.Rwa!.Committee.Select(cm => new { Prop = p, Member = cm }))
+                    .Where(x =>
+                        !string.Equals(x.Member.Status, "Inactive", StringComparison.OrdinalIgnoreCase) &&
+                        ((!string.IsNullOrWhiteSpace(userEmail) && string.Equals((x.Member.Email ?? string.Empty).Trim(), userEmail, StringComparison.OrdinalIgnoreCase)) ||
+                         (!string.IsNullOrWhiteSpace(userDigits) && string.Equals(ExtractLast10Digits(x.Member.Phone), userDigits, StringComparison.Ordinal))))
+                    .ToList();
+
+                if (matchedMembers.Count > 0)
+                {
+                    if (string.IsNullOrWhiteSpace(matchedResident?.PropertyId))
+                    {
+                        propertyId = !string.IsNullOrWhiteSpace(matchedMembers[0].Member.PropertyId)
+                            ? matchedMembers[0].Member.PropertyId
+                            : matchedMembers[0].Prop.Id;
+                        apartmentName = !string.IsNullOrWhiteSpace(matchedMembers[0].Member.PropertyName)
+                            ? matchedMembers[0].Member.PropertyName!
+                            : matchedMembers[0].Prop.Name;
+                    }
+
+                    foreach (var m in matchedMembers)
+                    {
+                        if (!string.IsNullOrWhiteSpace(m.Member.BlockId) || !string.IsNullOrWhiteSpace(m.Member.BlockName))
+                        {
+                            assignedTowers.Add(new AssignedTowerDto
+                            {
+                                PropertyId = !string.IsNullOrWhiteSpace(m.Member.PropertyId) ? m.Member.PropertyId : m.Prop.Id,
+                                PropertyName = !string.IsNullOrWhiteSpace(m.Member.PropertyName) ? m.Member.PropertyName! : m.Prop.Name,
+                                BlockId = m.Member.BlockId ?? string.Empty,
+                                BlockName = m.Member.BlockName ?? string.Empty
+                            });
+                        }
+                    }
+
+                    if (assignedTowers.Count > 0)
+                    {
+                        assignedBlockId = assignedTowers[0].BlockId;
+                        assignedBlockName = assignedTowers[0].BlockName;
+                    }
+                }
+            }
+
             var tempDto = MapUserToDto(user);
             tempDto.PropertyId = propertyId;
             tempDto.HouseholdId = householdId;
             tempDto.FlatId = flatId;
             tempDto.FlatNumber = flatNumber;
             tempDto.ApartmentName = apartmentName;
+            tempDto.BlockId = assignedBlockId;
+            tempDto.BlockName = assignedBlockName;
+            tempDto.AssignedTowers = assignedTowers;
             await ApplyTenancyContextAsync(_portalRepository, tempDto, matchedResident, user.Phone, cancellationToken);
 
             var accessToken = GenerateJwtToken(
@@ -280,6 +338,8 @@ namespace beeproperties.admin.webapi.services.Commands
                     ["flatId"] = flatId,
                     ["flatNumber"] = flatNumber,
                     ["apartmentName"] = apartmentName,
+                    ["blockId"] = assignedBlockId,
+                    ["blockName"] = assignedBlockName,
                     ["occupantType"] = tempDto.OccupantType,
                     ["isTemporaryOwner"] = tempDto.IsTemporaryOwner ? "true" : "false",
                     ["isOwnerPrivacyRestricted"] = tempDto.IsOwnerPrivacyRestricted ? "true" : "false",
@@ -334,6 +394,9 @@ namespace beeproperties.admin.webapi.services.Commands
             dto.FlatId = flatId;
             dto.FlatNumber = flatNumber;
             dto.ApartmentName = apartmentName;
+            dto.BlockId = assignedBlockId;
+            dto.BlockName = assignedBlockName;
+            dto.AssignedTowers = assignedTowers;
             dto.OccupantType = tempDto.OccupantType;
             dto.IsTemporaryOwner = tempDto.IsTemporaryOwner;
             dto.IsOwnerPrivacyRestricted = tempDto.IsOwnerPrivacyRestricted;

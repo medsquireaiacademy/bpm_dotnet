@@ -36,6 +36,8 @@ namespace beeproperties.admin.webapi.repository.Portal
         public string TargetAudience { get; set; } = "All";
         public string PublishedBy { get; set; } = "Admin";
         public DateTime PublishedAt { get; set; }
+        public DateTime? ScheduledAt { get; set; }
+        public string Status { get; set; } = "Published";
         public DateTime? ExpiresAt { get; set; }
         public bool IsPinned { get; set; }
     }
@@ -196,8 +198,10 @@ namespace beeproperties.admin.webapi.repository.Portal
         Task<List<PortalAmenityBookingEntity>> GetAmenityBookingsAsync(string? propertyId, CancellationToken ct = default);
         Task<PortalAmenityBookingEntity> SaveAmenityBookingAsync(string? id, PortalAmenityBookingEntity booking, CancellationToken ct = default);
 
-        Task<List<PortalAnnouncementEntity>> GetAnnouncementsAsync(string? propertyId, CancellationToken ct = default);
+        Task<List<PortalAnnouncementEntity>> GetAnnouncementsAsync(string? propertyId, bool includeUnpublished = false, CancellationToken ct = default);
         Task<PortalAnnouncementEntity> SaveAnnouncementAsync(PortalAnnouncementEntity announcement, CancellationToken ct = default);
+        Task<PortalAnnouncementEntity?> PublishAnnouncementNowAsync(int id, CancellationToken ct = default);
+        Task<int> PublishDueAnnouncementsAsync(CancellationToken ct = default);
         Task<bool> DeleteAnnouncementAsync(string id, CancellationToken ct = default);
 
         Task<List<PortalNotificationEntity>> GetNotificationsAsync(string? targetPortal, string? propertyId, int limit, CancellationToken ct = default);
@@ -277,20 +281,32 @@ namespace beeproperties.admin.webapi.repository.Portal
                 }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
         }
 
-        public async Task<List<PortalAnnouncementEntity>> GetAnnouncementsAsync(string? propertyId, CancellationToken ct = default)
+        public async Task<List<PortalAnnouncementEntity>> GetAnnouncementsAsync(string? propertyId, bool includeUnpublished = false, CancellationToken ct = default)
         {
             await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
             var rows = await conn.QueryAsync<PortalAnnouncementEntity>(
-                new CommandDefinition("[Community].[usp_GetAnnouncements]", new { PropertyIdOrKey = propertyId }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+                new CommandDefinition("[Community].[usp_GetAnnouncements]", new
+                {
+                    PropertyIdOrKey = propertyId,
+                    IncludeUnpublished = includeUnpublished
+                }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
             return rows.ToList();
         }
 
         public async Task<PortalAnnouncementEntity> SaveAnnouncementAsync(PortalAnnouncementEntity announcement, CancellationToken ct = default)
         {
             await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            int? parsedId = int.TryParse(announcement.Id, out var numericId) && numericId > 0 ? numericId : null;
+            DateTime? scheduledUtc = announcement.ScheduledAt.HasValue
+                ? (announcement.ScheduledAt.Value.Kind == DateTimeKind.Unspecified
+                    ? DateTime.SpecifyKind(announcement.ScheduledAt.Value, DateTimeKind.Utc)
+                    : announcement.ScheduledAt.Value.ToUniversalTime())
+                : null;
+
             return await conn.QuerySingleAsync<PortalAnnouncementEntity>(
                 new CommandDefinition("[Community].[usp_SaveAnnouncement]", new
                 {
+                    Id = parsedId,
                     PropertyIdOrKey = announcement.PropertyId,
                     announcement.Title,
                     announcement.Message,
@@ -298,8 +314,24 @@ namespace beeproperties.admin.webapi.repository.Portal
                     announcement.Priority,
                     announcement.TargetAudience,
                     announcement.PublishedBy,
-                    announcement.IsPinned
+                    announcement.IsPinned,
+                    Status = string.IsNullOrWhiteSpace(announcement.Status) ? "Published" : announcement.Status.Trim(),
+                    ScheduledAt = scheduledUtc
                 }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<PortalAnnouncementEntity?> PublishAnnouncementNowAsync(int id, CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            return await conn.QuerySingleOrDefaultAsync<PortalAnnouncementEntity>(
+                new CommandDefinition("[Community].[usp_PublishAnnouncementNow]", new { Id = id }, commandType: CommandType.StoredProcedure, cancellationToken: ct));
+        }
+
+        public async Task<int> PublishDueAnnouncementsAsync(CancellationToken ct = default)
+        {
+            await using var conn = await _connectionFactory.CreateOpenConnectionAsync(ct);
+            return await conn.ExecuteScalarAsync<int>(
+                new CommandDefinition("[Community].[usp_PublishDueAnnouncements]", commandType: CommandType.StoredProcedure, cancellationToken: ct));
         }
 
         public async Task<bool> DeleteAnnouncementAsync(string id, CancellationToken ct = default)

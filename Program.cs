@@ -2,6 +2,7 @@ using System.Reflection;
 using beeproperties.admin.webapi.FluentValidationCollectionExtensions;
 using beeproperties.admin.webapi.repository.Context;
 using beeproperties.admin.webapi.ServiceCollectionExtensions;
+using beeproperties.admin.webapi.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
@@ -109,6 +110,7 @@ builder.Services.AddSwaggerGen(options =>
 
 // Register CQRS services, repositories, handlers, data stores, seeder
 builder.Services.AddAppServices(builder.Configuration);
+builder.Services.AddHostedService<AnnouncementSchedulerService>();
 
 // Register FluentValidation validators
 builder.Services.AddAppFluentValidation();

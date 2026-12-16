@@ -526,6 +526,10 @@ namespace beeproperties.admin.webapi.services.Commands
             var member = new PropertyRwaMemberEntity
             {
                 Id = $"comm-{DateTime.UtcNow.Ticks}",
+                PropertyId = string.IsNullOrWhiteSpace(command.MemberPropertyId) ? property.Id : command.MemberPropertyId,
+                PropertyName = string.IsNullOrWhiteSpace(command.PropertyName) ? property.Name : command.PropertyName.Trim(),
+                BlockId = string.IsNullOrWhiteSpace(command.BlockId) ? null : command.BlockId.Trim(),
+                BlockName = string.IsNullOrWhiteSpace(command.BlockName) ? null : command.BlockName.Trim(),
                 Name = command.Name.Trim(),
                 Role = command.Role.Trim(),
                 Flat = command.Flat.Trim(),
@@ -540,6 +544,10 @@ namespace beeproperties.admin.webapi.services.Commands
             return new RwaCommitteeMemberDto
             {
                 Id = member.Id,
+                PropertyId = member.PropertyId,
+                PropertyName = member.PropertyName,
+                BlockId = member.BlockId,
+                BlockName = member.BlockName,
                 Name = member.Name,
                 Role = member.Role,
                 Flat = member.Flat,
@@ -559,6 +567,8 @@ namespace beeproperties.admin.webapi.services.Commands
                 command.Phone,
                 command.Email,
                 command.ImageUrl,
+                command.BlockId,
+                command.BlockName,
                 cancellationToken);
         }
 

@@ -48,6 +48,8 @@ namespace beeproperties.admin.webapi.repository.Commands
             string? phone,
             string? email,
             string? imageUrl,
+            string? blockId = null,
+            string? blockName = null,
             CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(propertyId) || string.IsNullOrWhiteSpace(memberId)) return null;
@@ -64,7 +66,9 @@ namespace beeproperties.admin.webapi.repository.Commands
                         Flat = flat,
                         Phone = phone,
                         Email = email,
-                        ImageUrl = imageUrl
+                        ImageUrl = imageUrl,
+                        BlockId = blockId,
+                        BlockName = blockName
                     },
                     commandType: CommandType.StoredProcedure,
                     cancellationToken: cancellationToken));

@@ -58,16 +58,58 @@ namespace beeproperties.admin.webapi.Controllers
         }
 
         [HttpGet("Community/announcements")]
-        public async Task<IActionResult> GetAnnouncements([FromQuery] string? propertyId, CancellationToken ct = default)
+        public async Task<IActionResult> GetAnnouncements([FromQuery] string? propertyId, [FromQuery] bool includeUnpublished = false, CancellationToken ct = default)
         {
-            var data = await _portalRepository.GetAnnouncementsAsync(propertyId, ct);
+            var data = await _portalRepository.GetAnnouncementsAsync(propertyId, includeUnpublished, ct);
             return Ok(new SuccessResponse<List<PortalAnnouncementEntity>>(data, "Announcements retrieved."));
         }
 
         [HttpPost("Community/announcements")]
         public async Task<IActionResult> CreateAnnouncement([FromBody] PortalAnnouncementEntity body, CancellationToken ct = default)
         {
+            var statusNormalized = (body.Status ?? "Published").Trim();
+            if (string.Equals(statusNormalized, "Scheduled", StringComparison.OrdinalIgnoreCase) && !body.ScheduledAt.HasValue)
+            {
+                return BadRequest(new SuccessResponse("ScheduledAt is required when scheduling an announcement.", StatusCodes.Status400BadRequest) { Success = false });
+            }
+
             var data = await _portalRepository.SaveAnnouncementAsync(body, ct);
+            var msg = data.Status switch
+            {
+                "Scheduled" => "Announcement scheduled.",
+                "Draft" => "Announcement saved as draft.",
+                _ => "Announcement published."
+            };
+            return Ok(new SuccessResponse<PortalAnnouncementEntity>(data, msg));
+        }
+
+        [HttpPut("Community/announcements/{id}")]
+        public async Task<IActionResult> UpdateAnnouncement([FromRoute] string id, [FromBody] PortalAnnouncementEntity body, CancellationToken ct = default)
+        {
+            body.Id = id;
+            var statusNormalized = (body.Status ?? "Published").Trim();
+            if (string.Equals(statusNormalized, "Scheduled", StringComparison.OrdinalIgnoreCase) && !body.ScheduledAt.HasValue)
+            {
+                return BadRequest(new SuccessResponse("ScheduledAt is required when scheduling an announcement.", StatusCodes.Status400BadRequest) { Success = false });
+            }
+
+            var data = await _portalRepository.SaveAnnouncementAsync(body, ct);
+            return Ok(new SuccessResponse<PortalAnnouncementEntity>(data, $"Announcement updated ({data.Status})."));
+        }
+
+        [HttpPost("Community/announcements/{id}/publish")]
+        public async Task<IActionResult> PublishAnnouncementNow([FromRoute] string id, CancellationToken ct = default)
+        {
+            if (!int.TryParse(id, out var numericId) || numericId <= 0)
+            {
+                return BadRequest(new SuccessResponse("Invalid announcement ID.", StatusCodes.Status400BadRequest) { Success = false });
+            }
+
+            var data = await _portalRepository.PublishAnnouncementNowAsync(numericId, ct);
+            if (data == null)
+            {
+                return NotFound(new SuccessResponse("Announcement not found.", StatusCodes.Status404NotFound) { Success = false });
+            }
             return Ok(new SuccessResponse<PortalAnnouncementEntity>(data, "Announcement published."));
         }
 

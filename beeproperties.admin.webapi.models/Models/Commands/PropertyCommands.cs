@@ -213,6 +213,8 @@ namespace beeproperties.admin.webapi.models.Models.Commands
         public string? Phone { get; set; }
         public string? Email { get; set; }
         public string? ImageUrl { get; set; }
+        public string? BlockId { get; set; }
+        public string? BlockName { get; set; }
     }
 
     public class DeleteRwaCommitteeMemberCommand

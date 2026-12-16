@@ -16,6 +16,9 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public string? FlatId { get; set; }
         public string? FlatNumber { get; set; }
         public string? ApartmentName { get; set; }
+        public string? BlockId { get; set; }
+        public string? BlockName { get; set; }
+        public List<AssignedTowerDto> AssignedTowers { get; set; } = new();
         public string? OccupantType { get; set; }
         public bool IsTemporaryOwner { get; set; }
         public bool IsOwnerPrivacyRestricted { get; set; }
@@ -25,6 +28,14 @@ namespace beeproperties.admin.webapi.models.DTO.Response
         public bool CanManageTenant { get; set; }
         public DateTime? LastLoginAt { get; set; }
         public string? Token { get; set; }
+    }
+
+    public class AssignedTowerDto
+    {
+        public string PropertyId { get; set; } = string.Empty;
+        public string PropertyName { get; set; } = string.Empty;
+        public string BlockId { get; set; } = string.Empty;
+        public string BlockName { get; set; } = string.Empty;
     }
 
     public class AuthResponseDto
